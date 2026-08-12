@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gatehouse — Digital Waste Tracking receipt log</title>
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Capture, check and export Schedule 1 receipt-of-waste records for the DEFRA Digital Waste Tracking service.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#101418; --panel:#171C22; --panel2:#1E252D; --raise:#252E38;
+  --line:#2B3540; --line2:#3A4652;
+  --text:#E7ECF1; --muted:#8B99A8; --dim:#65727F;
+  --signal:#FFB020; --live:#37CFA6; --alert:#FF5F56; --info:#7FB2E5;
+  --stripe:repeating-linear-gradient(45deg,#FFB020 0 7px,#101418 7px 14px);
+  --r:10px; --maxw:1180px;
+  --sans:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --disp:'Archivo',var(--sans);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,h4{font-family:var(--disp);margin:0;letter-spacing:-.02em;font-weight:700}
+a{color:var(--signal)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---------- shell ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(16,20,24,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line)}
+.topbar-in{max-width:var(--maxw);margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.mark{width:30px;height:30px;border-radius:6px;background:var(--stripe);flex:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.brand{font-family:var(--disp);font-weight:800;font-size:16px;letter-spacing:-.03em;line-height:1.1}
+.brand small{display:block;font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--dim);letter-spacing:.12em}
+.clockchip{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:1.3}
+.clockchip b{color:var(--signal);font-weight:600}
+
+.wrap{max-width:var(--maxw);margin:0 auto;padding:20px 16px 96px;display:grid;gap:24px}
+@media(min-width:900px){
+  .wrap{grid-template-columns:196px 1fr;align-items:start;padding-bottom:48px}
+  .rail{position:sticky;top:74px}
+}
+.rail{display:none}
+@media(min-width:900px){.rail{display:grid;gap:2px}}
+.rail button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
+  padding:9px 12px;border-radius:8px;color:var(--muted);cursor:pointer;font-size:14px;font-weight:500}
+.rail button:hover{background:var(--panel);color:var(--text)}
+.rail button.on{background:var(--panel2);color:var(--text);box-shadow:inset 2px 0 0 var(--signal)}
+.rail .badge{margin-left:auto;font-family:var(--mono);font-size:10px;background:var(--alert);color:#180000;
+  padding:1px 6px;border-radius:20px;font-weight:600}
+.rail .badge.q{background:var(--signal);color:#1a1200}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(20,25,31,.96);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:900px){.tabs{display:none}}
+.tabs button{flex:1;background:none;border:0;padding:9px 2px 10px;color:var(--dim);font-size:10px;
+  font-weight:600;display:grid;gap:3px;justify-items:center;cursor:pointer;position:relative}
+.tabs button.on{color:var(--signal)}
+.tabs svg{width:21px;height:21px}
+.tabs .dot{position:absolute;top:6px;right:calc(50% - 17px);width:7px;height:7px;border-radius:50%;background:var(--alert)}
+
+/* ---------- primitives ---------- */
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  font-weight:500;margin-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:16px}
+.hd{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.hd h2{font-size:20px}
+.hd .sub{color:var(--muted);font-size:13px}
+.btn{background:var(--raise);border:1px solid var(--line2);color:var(--text);padding:9px 14px;border-radius:8px;
+  font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--dim)}
+.btn.pri{background:var(--signal);color:#151005;border-color:var(--signal)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.gho{background:none;border-color:var(--line)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:6px}
+.btn.danger{color:var(--alert);border-color:#4a2422}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+.xs{font-size:11.5px}
+
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2.5px 7px;
+  border-radius:4px;font-weight:600;white-space:nowrap;display:inline-block}
+.t-draft{background:#2A323C;color:#9FB0C0}
+.t-ready{background:rgba(127,178,229,.15);color:var(--info)}
+.t-sub{background:rgba(55,207,166,.15);color:var(--live)}
+.t-err{background:rgba(255,95,86,.16);color:var(--alert)}
+.t-cor{background:rgba(255,176,32,.16);color:var(--signal)}
+.t-haz{background:var(--stripe);color:#fff;text-shadow:0 1px 2px #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.t-pop{background:rgba(255,95,86,.16);color:var(--alert);border:1px solid #4a2422}
+
+/* ---------- hero deadline board ---------- */
+.board{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.board-top{padding:16px 16px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#1B222A,#171C22)}
+.board-top .lead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.bignum{font-family:var(--disp);font-weight:800;font-size:clamp(46px,13vw,68px);line-height:.85;letter-spacing:-.045em}
+.bignum.ok{color:var(--live)} .bignum.warn{color:var(--signal)} .bignum.bad{color:var(--alert)}
+.lead-txt{flex:1;min-width:180px}
+.lead-txt h2{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.hazbar{height:5px;background:var(--stripe)}
+.board-list{display:grid}
+.brow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 16px;
+  border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;
+  text-align:left;width:100%;color:inherit}
+.brow:last-child{border-bottom:0}
+.brow:hover{background:var(--panel2)}
+.brow .ref{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.brow .who{font-weight:600;font-size:14px;line-height:1.25}
+.brow .clk{font-family:var(--mono);font-size:12.5px;font-weight:600;text-align:right;white-space:nowrap}
+.pip{width:9px;height:34px;border-radius:2px;flex:none}
+.p-ok{background:var(--live)} .p-warn{background:var(--signal)} .p-bad{background:var(--alert)} .p-done{background:var(--line2)}
+
+/* working-day meter */
+.meter{display:flex;gap:3px;margin-top:7px}
+.meter i{height:4px;flex:1;border-radius:2px;background:var(--line);display:block}
+.meter i.f{background:var(--signal)} .meter i.x{background:var(--alert)}
+
+/* ---------- stat strip ---------- */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px}
+.stat .n{font-family:var(--disp);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.03em}
+.stat .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin-top:6px}
+
+/* ---------- docket ---------- */
+.docket{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;
+  padding:14px 14px 14px 20px;display:grid;gap:10px}
+.docket::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--line2)}
+.docket.ok::before{background:var(--live)} .docket.warn::before{background:var(--signal)}
+.docket.bad::before{background:var(--stripe)} .docket.done::before{background:var(--line2)}
+.docket::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+  background:radial-gradient(circle at 5px -1px,transparent 4px,var(--ink) 4.5px) repeat-x;background-size:10px 6px;opacity:.55}
+.d-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.d-ref{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.05em}
+.d-title{font-weight:600;font-size:15px;line-height:1.3;margin-top:2px}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px 14px;
+  border-top:1px dashed var(--line2);padding-top:10px}
+.d-f .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim)}
+.d-f .v{font-family:var(--mono);font-size:13px;margin-top:2px;word-break:break-word}
+.d-codes{display:flex;gap:5px;flex-wrap:wrap}
+.code{font-family:var(--mono);font-size:11.5px;background:var(--panel2);border:1px solid var(--line);
+  padding:2px 6px;border-radius:4px;font-weight:500}
+.code.h{border-color:#5a4413;color:var(--signal)}
+
+/* ---------- forms ---------- */
+.fs{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);margin-bottom:12px;overflow:hidden}
+.fs>summary{padding:13px 15px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;
+  font-family:var(--disp);font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+.fs>summary::-webkit-details-marker{display:none}
+.fs>summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);
+  transform:rotate(-45deg);transition:transform .16s;flex:none;margin-right:2px}
+.fs[open]>summary::before{transform:rotate(45deg)}
+.fs>summary .para{font-family:var(--mono);font-size:9.5px;color:var(--dim);letter-spacing:.09em;
+  background:var(--panel2);padding:2px 6px;border-radius:4px;border:1px solid var(--line);margin-left:auto;white-space:nowrap}
+.fs>summary .warnpip{width:7px;height:7px;border-radius:50%;background:var(--alert);flex:none}
+.fs-body{padding:0 15px 15px;display:grid;gap:13px}
+.grid2{display:grid;gap:13px}
+@media(min-width:600px){.grid2{grid-template-columns:1fr 1fr}}
+.grid3{display:grid;gap:13px}
+@media(min-width:600px){.grid3{grid-template-columns:repeat(3,1fr)}}
+label.f{display:grid;gap:5px}
+label.f>span{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+label.f>span em{color:var(--signal);font-style:normal}
+input[type=text],input[type=number],input[type=email],input[type=tel],input[type=datetime-local],input[type=date],select,textarea{
+  width:100%;background:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:9px 10px;font-size:14.5px}
+input:hover,select:hover,textarea:hover{border-color:var(--dim)}
+input.mono,select.mono{font-family:var(--mono)}
+textarea{resize:vertical;min-height:66px;font-family:var(--sans)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 18px,calc(100% - 10px) 18px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.hint{font-size:12px;color:var(--dim);line-height:1.45}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{background:var(--ink);border:1px solid var(--line2);border-radius:20px;padding:6px 12px;font-size:13px;
+  cursor:pointer;font-weight:500}
+.chip.on{background:var(--signal);border-color:var(--signal);color:#151005;font-weight:600}
+.chk{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:1.4}
+.chk input{width:17px;height:17px;accent-color:var(--signal);margin-top:1px;flex:none}
+.sub-item{background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:11px}
+.sub-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sub-hd h4{font-size:12px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.iconbtn{background:none;border:1px solid var(--line2);color:var(--muted);width:26px;height:26px;border-radius:6px;
+  cursor:pointer;display:grid;place-items:center;font-size:15px;line-height:1;flex:none}
+.iconbtn:hover{color:var(--alert);border-color:#4a2422}
+
+/* validation panel */
+.vpanel{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.vpanel .vh{padding:11px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.vpanel.pass .vh{background:rgba(55,207,166,.12);color:var(--live)}
+.vpanel.fail .vh{background:rgba(255,95,86,.12);color:var(--alert)}
+.vpanel ul{margin:0;padding:10px 14px 12px 30px;display:grid;gap:6px;font-size:13.5px;background:var(--panel)}
+.vpanel li::marker{color:var(--alert)}
+.vpanel .pn{font-family:var(--mono);font-size:11px;color:var(--dim)}
+
+/* reference tables */
+.ref-search{position:sticky;top:66px;z-index:5;background:var(--ink);padding:10px 0 12px}
+.rt{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rt .r{display:grid;grid-template-columns:78px 1fr;gap:12px;background:var(--panel);padding:10px 13px;align-items:start}
+.rt .r .c{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--signal)}
+.rt .r .d{font-size:13.5px;line-height:1.45}
+.rt .r.haz .c{color:var(--alert)}
+.seg{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px;
+  overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{background:none;border:0;padding:7px 12px;border-radius:6px;color:var(--muted);cursor:pointer;
+  font-size:13px;font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--raise);color:var(--text)}
+
+/* guide */
+.prose{display:grid;gap:14px;max-width:70ch}
+.prose h3{font-size:16px;margin-top:8px}
+.prose p{margin:0;font-size:14.5px;line-height:1.62;color:#C9D3DD}
+.prose ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.55;color:#C9D3DD}
+.note{border-left:3px solid var(--signal);background:var(--panel2);padding:12px 14px;border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55}
+.note.red{border-color:var(--alert)}
+.tl{display:grid;gap:0;position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:14px;width:1px;background:var(--line2)}
+.tl .e{padding:0 0 18px}
+.tl .e::before{content:"";position:absolute;left:1px;width:9px;height:9px;border-radius:50%;background:var(--line2);
+  border:2px solid var(--ink);margin-top:6px}
+.tl .e.now::before{background:var(--signal)}
+.tl .e.done::before{background:var(--live)}
+.tl .d8{font-family:var(--mono);font-size:11px;color:var(--signal);letter-spacing:.06em}
+.tl .t8{font-weight:600;font-size:14.5px;margin-top:1px}
+.tl .b8{font-size:13.5px;color:var(--muted);line-height:1.5;margin-top:3px}
+
+/* checklist */
+.ck{display:grid;gap:8px}
+.ck-item{display:flex;gap:11px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:12px 13px;cursor:pointer}
+.ck-item.on{border-color:#26483f;background:rgba(55,207,166,.05)}
+.ck-item input{width:18px;height:18px;accent-color:var(--live);margin-top:1px;flex:none}
+.ck-item .t{font-weight:600;font-size:14px;line-height:1.35}
+.ck-item.on .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--dim)}
+.ck-item .s{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.45}
+.progbar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.progbar i{display:block;height:100%;background:var(--live);transition:width .3s}
+
+.empty{text-align:center;padding:38px 18px;border:1px dashed var(--line2);border-radius:var(--r);display:grid;gap:12px;justify-items:center}
+.empty p{margin:0;color:var(--muted);font-size:14px;max-width:38ch;line-height:1.5}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;z-index:99;background:var(--raise);
+  border:1px solid var(--line2);border-left:3px solid var(--live);padding:11px 16px;border-radius:8px;font-size:13.5px;
+  font-weight:500;box-shadow:0 10px 34px rgba(0,0,0,.55);max-width:88vw}
+@media(min-width:900px){.toast{bottom:26px}}
+.hidden{display:none!important}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input[type=text]{flex:1;min-width:150px}
+.disclaim{border:1px solid #4a3a12;background:rgba(255,176,32,.06);border-radius:8px;padding:12px 14px;
+  font-size:12.5px;line-height:1.55;color:#D8C9A8}
+
+/* ---------- layout containers (single column until wide) ---------- */
+.dash,.edit,.guide,.setup{display:grid;gap:20px}
+.edit-side,.guide-side{display:grid;gap:12px}
+.rec-grid{display:grid;gap:10px}
+.kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line2);border-radius:4px;
+  padding:1px 5px;color:var(--dim);background:var(--panel2);font-weight:500}
+.railfoot{margin-top:16px;padding:13px 12px 0;border-top:1px solid var(--line);display:none;gap:7px}
+.railfoot .k{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--dim)}
+
+/* ---------- desktop ---------- */
+@media(min-width:1120px){
+  :root{--maxw:1420px}
+  .wrap{grid-template-columns:216px minmax(0,1fr);gap:30px;padding:26px 24px 56px}
+  .topbar-in{padding:13px 24px}
+  .rail{position:sticky;top:82px}
+  .rail button{padding:10px 13px;font-size:14.5px}
+  .railfoot{display:grid}
+
+  .dash{grid-template-columns:minmax(0,1.55fr) minmax(322px,1fr);align-items:start}
+  .rec-grid{grid-template-columns:repeat(auto-fill,minmax(392px,1fr));gap:12px}
+  .edit{grid-template-columns:minmax(0,1fr) 330px;align-items:start}
+  .edit-side{position:sticky;top:88px}
+  .edit-side .row{grid-template-columns:1fr}
+  .edit-side .btn{width:100%;justify-content:center}
+  .guide{grid-template-columns:minmax(0,1fr) 316px;align-items:start}
+  .guide-side{position:sticky;top:88px}
+  .setup{grid-template-columns:minmax(0,1fr) minmax(304px,.72fr);align-items:start}
+
+  .rt{grid-template-columns:1fr 1fr}
+  .ref-search{top:70px}
+  .fs-body{padding:0 18px 18px}
+  .fs>summary{padding:14px 18px}
+  .brow{padding:13px 18px}
+  .prose p,.prose ul{font-size:15px}
+  .prose{max-width:none}
+  .docket{padding:15px 16px 15px 22px}
+  .docket:hover{border-color:var(--line2);background:var(--panel2)}
+  .stat{padding:15px 16px}
+  .stat .n{font-size:29px}
+}
+@media(min-width:1560px){
+  :root{--maxw:1620px}
+  .wrap{grid-template-columns:236px minmax(0,1fr)}
+  .rt.wide{grid-template-columns:1fr 1fr 1fr}
+  .rec-grid{grid-template-columns:repeat(auto-fill,minmax(430px,1fr))}
+  .bignum{font-size:76px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="mark" aria-hidden="true"></div>
+    <div class="brand">Gatehouse<small>Receipt of waste log</small></div>
+    <div class="clockchip" id="clockchip"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="rail" id="rail"></nav>
+  <main id="main"></main>
+</div>
+
+<nav class="tabs" id="tabs"></nav>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   REFERENCE DATA — from The Digital Waste Tracking (England)
+   Regulations 2026 (SI 2026/729) Schedule 1, the Waste Framework
+   Directive Annexes I–III, the List of Wastes Decision and
+   Annex IV of the POPs Regulation (EU) 2019/1021.
+   ============================================================ */
+
+const D_CODES = [
+ ["D1","Deposit into or onto land (for example, landfill)"],
+ ["D2","Land treatment (for example, biodegradation of liquid or sludgy discards in soils)"],
+ ["D3","Deep injection (for example, of pumpable discards into wells, salt domes or natural repositories)"],
+ ["D4","Surface impoundment (for example, placement of liquid or sludgy discards into pits, ponds or lagoons)"],
+ ["D5","Specially engineered landfill (placement into lined discrete cells, capped and isolated)"],
+ ["D6","Release into a water body except seas and oceans"],
+ ["D7","Release into seas and oceans, including sea-bed insertion"],
+ ["D8","Biological treatment not specified elsewhere, producing compounds discarded via D1–D12"],
+ ["D9","Physico-chemical treatment not specified elsewhere (for example, evaporation, drying, calcination)"],
+ ["D10","Incineration on land"],
+ ["D11","Incineration at sea"],
+ ["D12","Permanent storage (for example, emplacement of containers in a mine)"],
+ ["D13","Blending or mixing prior to any operation D1–D12"],
+ ["D14","Repackaging prior to any operation D1–D13"],
+ ["D15","Storage pending any operation D1–D14 (excluding temporary storage pending collection at the site of production)"]
+];
+
+const R_CODES = [
+ ["R1","Use principally as a fuel or other means to generate energy"],
+ ["R2","Solvent reclamation or regeneration"],
+ ["R3","Recycling or reclamation of organic substances not used as solvents (includes composting and other biological transformation)"],
+ ["R4","Recycling or reclamation of metals and metal compounds"],
+ ["R5","Recycling or reclamation of other inorganic materials"],
+ ["R6","Regeneration of acids or bases"],
+ ["R7","Recovery of components used for pollution abatement"],
+ ["R8","Recovery of components from catalysts"],
+ ["R9","Oil re-refining or other reuses of oil"],
+ ["R10","Land treatment resulting in benefit to agriculture or ecological improvement"],
+ ["R11","Use of waste obtained from any operation R1–R10"],
+ ["R12","Exchange of waste for submission to any operation R1–R11"],
+ ["R13","Storage of waste pending any operation R1–R12 (excluding temporary storage pending collection at the site of production)"]
+];
+
+const HP_CODES = [
+ ["HP1","Explosive"],["HP2","Oxidising"],["HP3","Flammable"],
+ ["HP4","Irritant — skin irritation and eye damage"],
+ ["HP5","Specific target organ toxicity (STOT) / aspiration toxicity"],
+ ["HP6","Acute toxicity"],["HP7","Carcinogenic"],["HP8","Corrosive"],
+ ["HP9","Infectious"],["HP10","Toxic for reproduction"],["HP11","Mutagenic"],
+ ["HP12","Release of an acute toxic gas"],["HP13","Sensitising"],["HP14","Ecotoxic"],
+ ["HP15","Waste capable of exhibiting a hazardous property listed above not directly displayed by the original waste"]
+];
+
+/* The 15 substances named in Schedule 1 para 15(1)(b), then wider Annex IV entries */
+const POPS_NAMED = [
+ "Polychlorinated dibenzo-p-dioxins and dibenzofurans (PCDD/PCDF)",
+ "DDT (1,1,1-trichloro-2,2-bis(4-chlorophenyl)ethane)",
+ "Chlordane","Hexachlorocyclohexanes (including lindane)","Dieldrin","Endrin",
+ "Heptachlor","Hexachlorobenzene","Chlordecone","Aldrin","Pentachlorobenzene",
+ "Mirex","Toxaphene","Hexabromobiphenyl","Polychlorinated biphenyls (PCB)"
+];
+const POPS_OTHER = [
+ "Tetrabromodiphenyl ether","Pentabromodiphenyl ether","Hexabromodiphenyl ether",
+ "Heptabromodiphenyl ether","Decabromodiphenyl ether (decaBDE)",
+ "Hexabromocyclododecane (HBCDD)","Perfluorooctane sulfonic acid (PFOS) and derivatives",
+ "Perfluorooctanoic acid (PFOA), its salts and related compounds",
+ "Perfluorohexane sulfonic acid (PFHxS), its salts and related compounds",
+ "Short-chain chlorinated paraffins (SCCPs)","Endosulfan","Hexachlorobutadiene",
+ "Polychlorinated naphthalenes","Pentachlorophenol, its salts and esters","Dicofol",
+ "Hexachloroethane","Tetrabromobisphenol A (where in scope)"
+];
+
+const PHYSICAL_FORMS = ["Gas","Liquid","Solid","Powder","Sludge","Mixed"];
+const TRANSPORT_MODES = ["Road","Rail","Sea","Air","Inland waterway","Pipe"];
+const CONTAINER_TYPES = ["Skip","Roll-on roll-off container","Bulk tipper","Curtainsider / box trailer",
+ "Tanker","Vacuum tanker","IBC","Drum","Carboy","Gas cylinder","Wheeled bin","FIBC / bulk bag",
+ "Sack or bag","Cage or stillage","Pallet","Box or crate","Loose / bulk load","Tipper skip lorry","Other"];
+
+/* England & Wales bank holidays — used for the working-day clock.
+   "Working day" excludes Saturday, Sunday, Christmas Day, Good Friday and
+   any bank holiday under the Banking and Financial Dealings Act 1971 (reg 2). */
+const BANK_HOLIDAYS = [
+ "2026-01-01","2026-04-03","2026-04-06","2026-05-04","2026-05-25","2026-08-31","2026-12-25","2026-12-28",
+ "2027-01-01","2027-03-26","2027-03-29","2027-05-03","2027-05-31","2027-08-30","2027-12-27","2027-12-28",
+ "2028-01-03","2028-04-14","2028-04-17","2028-05-01","2028-05-29","2028-08-28","2028-12-25","2028-12-26"
+];
+
+/* List of Wastes / EWC codes — a working subset covering the entries a
+   permitted receiving site sees most. A trailing * marks an absolute
+   hazardous entry. Any valid six-digit code can be typed in manually. */
+const EWC_RAW = `
+020101|Sludges from washing and cleaning
+020103|Plant tissue waste
+020106|Animal faeces, urine and manure, effluent, collected separately and treated off-site
+020201|Sludges from washing and cleaning (meat, fish and other foods)
+020304|Materials unsuitable for consumption or processing
+020501|Materials unsuitable for consumption or processing (dairy)
+020601|Materials unsuitable for consumption or processing (baking and confectionery)
+020701|Wastes from washing, cleaning and mechanical reduction of raw materials
+030101|Waste bark and cork
+030104*|Sawdust, shavings, cuttings, wood, particle board and veneer containing dangerous substances
+030105|Sawdust, shavings, cuttings, wood, particle board and veneer other than those in 03 01 04
+030301|Waste bark and wood
+030307|Mechanically separated rejects from pulping of waste paper and cardboard
+030308|Wastes from sorting of paper and cardboard destined for recycling
+030310|Fibre rejects, fibre, filler and coating sludges from mechanical separation
+030311|Sludges from on-site effluent treatment other than those in 03 03 10
+040209|Wastes from composite materials (impregnated textile, elastomer, plastomer)
+040215|Wastes from finishing other than those in 04 02 14
+040222|Wastes from processed textile fibres
+050103*|Tank bottom sludges
+060404*|Wastes containing mercury
+060502|Sludges from on-site effluent treatment containing dangerous substances
+070213*|Waste plastic
+070299|Wastes not otherwise specified (plastics manufacture)
+080111*|Waste paint and varnish containing organic solvents or other dangerous substances
+080112|Waste paint and varnish other than those in 08 01 11
+080117*|Wastes from paint or varnish removal containing organic solvents or dangerous substances
+080312|Waste ink containing dangerous substances
+080318|Toner waste other than that in 08 03 17
+080409*|Waste adhesives and sealants containing organic solvents or other dangerous substances
+080410|Waste adhesives and sealants other than those in 08 04 09
+090101*|Water-based developer and activator solutions
+090107|Photographic film and paper containing silver or silver compounds
+100101|Bottom ash, slag and boiler dust
+100102|Coal fly ash
+100121|Sludges from on-site effluent treatment other than those in 10 01 20
+101003|Furnace slag
+101112|Waste glass other than that in 10 11 11
+110105*|Pickling acids
+110111*|Aqueous rinsing liquids containing dangerous substances
+120101|Ferrous metal filings and turnings
+120103|Non-ferrous metal filings and turnings
+120105|Plastics shavings and turnings
+120109*|Machining emulsions and solutions free of halogens
+120112*|Spent waxes and fats
+120118*|Metal sludge (grinding, honing and lapping sludge) containing oil
+120121|Spent grinding bodies and grinding materials other than those in 12 01 20
+130205*|Mineral-based non-chlorinated engine, gear and lubricating oils
+130208*|Other engine, gear and lubricating oils
+130507*|Oily water from oil/water separators
+130508*|Mixtures of wastes from grit chambers and oil/water separators
+130899*|Wastes not otherwise specified (oil wastes)
+140603*|Other solvents and solvent mixtures
+150101|Paper and cardboard packaging
+150102|Plastic packaging
+150103|Wooden packaging
+150104|Metallic packaging
+150105|Composite packaging
+150106|Mixed packaging
+150107|Glass packaging
+150109|Textile packaging
+150110*|Packaging containing residues of or contaminated by dangerous substances
+150111*|Metallic packaging containing a dangerous solid porous matrix, including empty pressure containers
+150202*|Absorbents, filter materials, wiping cloths and protective clothing contaminated by dangerous substances
+150203|Absorbents, filter materials, wiping cloths and protective clothing other than those in 15 02 02
+160103|End-of-life tyres
+160104*|End-of-life vehicles
+160106|End-of-life vehicles containing neither liquids nor other hazardous components
+160107*|Oil filters
+160117|Ferrous metal (from ELV dismantling)
+160118|Non-ferrous metal (from ELV dismantling)
+160119|Plastic (from ELV dismantling)
+160120|Glass (from ELV dismantling)
+160121*|Hazardous components other than those in 16 01 07 to 16 01 11 and 16 01 13 and 16 01 14
+160504*|Gases in pressure containers (including halons) containing dangerous substances
+160506*|Laboratory chemicals consisting of or containing dangerous substances
+160601*|Lead batteries
+160602*|Ni-Cd batteries
+160604|Alkaline batteries (except 16 06 03)
+160605|Other batteries and accumulators
+160708*|Wastes containing oil (transport tank and storage tank cleaning)
+160799|Wastes not otherwise specified (transport tank cleaning)
+161001*|Aqueous liquid wastes containing dangerous substances
+161002|Aqueous liquid wastes other than those in 16 10 01
+161103*|Other linings and refractories from metallurgical processes containing dangerous substances
+170101|Concrete
+170102|Bricks
+170103|Tiles and ceramics
+170106*|Mixtures of concrete, bricks, tiles and ceramics containing dangerous substances
+170107|Mixtures of concrete, bricks, tiles and ceramics other than those in 17 01 06
+170201|Wood
+170202|Glass
+170203|Plastic
+170204*|Glass, plastic and wood containing or contaminated with dangerous substances
+170301*|Bituminous mixtures containing coal tar
+170302|Bituminous mixtures other than those in 17 03 01
+170401|Copper, bronze, brass
+170402|Aluminium
+170403|Lead
+170404|Zinc
+170405|Iron and steel
+170406|Tin
+170407|Mixed metals
+170409*|Metal waste contaminated with dangerous substances
+170411|Cables other than those in 17 04 10
+170503*|Soil and stones containing dangerous substances
+170504|Soil and stones other than those in 17 05 03
+170506|Dredging spoil other than that in 17 05 05
+170508|Track ballast other than that in 17 05 07
+170601*|Insulation materials containing asbestos
+170603*|Other insulation materials consisting of or containing dangerous substances
+170604|Insulation materials other than those in 17 06 01 and 17 06 03
+170605*|Construction materials containing asbestos
+170801|Gypsum-based construction materials contaminated with dangerous substances
+170802|Gypsum-based construction materials other than those in 17 08 01
+170901*|Construction and demolition wastes containing mercury
+170903*|Other construction and demolition wastes containing dangerous substances
+170904|Mixed construction and demolition wastes other than those in 17 09 01 to 17 09 03
+180103*|Wastes whose collection and disposal is subject to special requirements to prevent infection
+180104|Wastes whose collection and disposal is not subject to special requirements to prevent infection
+180109|Medicines other than those in 18 01 08
+180202*|Wastes whose collection and disposal is subject to special requirements to prevent infection (veterinary)
+190102|Ferrous materials removed from bottom ash
+190107*|Solid wastes from gas treatment
+190112|Bottom ash and slag other than that in 19 01 11
+190203*|Premixed wastes composed only of non-hazardous wastes
+190205*|Sludges from physico-chemical treatment containing dangerous substances
+190501|Non-composted fraction of municipal and similar wastes
+190503|Off-specification compost
+190603|Liquor from anaerobic treatment of municipal waste
+190805|Sludges from treatment of urban waste water
+190901|Solid waste from primary filtration and screenings
+190904|Spent activated carbon
+191001|Iron and steel waste (from shredding)
+191002|Non-ferrous waste (from shredding)
+191201|Paper and cardboard
+191202|Ferrous metal
+191203|Non-ferrous metal
+191204|Plastic and rubber
+191205|Glass
+191206*|Wood containing dangerous substances
+191207|Wood other than that in 19 12 06
+191208|Textiles
+191209|Minerals (for example sand, stones)
+191210|Combustible waste (refuse derived fuel)
+191211*|Other wastes from mechanical treatment of waste containing dangerous substances
+191212|Other wastes from mechanical treatment of waste other than those in 19 12 11
+191301*|Solid wastes from soil remediation containing dangerous substances
+200101|Paper and cardboard
+200102|Glass
+200108|Biodegradable kitchen and canteen waste
+200110|Clothes
+200111|Textiles
+200113*|Solvents
+200114*|Acids
+200115*|Alkalines
+200117*|Photochemicals
+200119*|Pesticides
+200121*|Fluorescent tubes and other mercury-containing waste
+200123*|Discarded equipment containing chlorofluorocarbons
+200125|Edible oil and fat
+200126*|Oil and fat other than those in 20 01 25
+200127*|Paint, inks, adhesives and resins containing dangerous substances
+200128|Paint, inks, adhesives and resins other than those in 20 01 27
+200129*|Detergents containing dangerous substances
+200130|Detergents other than those in 20 01 29
+200131*|Cytotoxic and cytostatic medicines
+200132|Medicines other than those in 20 01 31
+200133*|Batteries and accumulators included in 16 06 01, 16 06 02 or 16 06 03
+200134|Batteries and accumulators other than those in 20 01 33
+200135*|Discarded electrical and electronic equipment containing hazardous components
+200136|Discarded electrical and electronic equipment other than those in 20 01 21, 20 01 23 and 20 01 35
+200137*|Wood containing dangerous substances
+200138|Wood other than that in 20 01 37
+200139|Plastics
+200140|Metals
+200141|Wastes from chimney sweeping
+200201|Biodegradable waste (garden and park)
+200202|Soil and stones (garden and park)
+200203|Other non-biodegradable wastes (garden and park)
+200301|Mixed municipal waste
+200302|Waste from markets
+200303|Street-cleaning residues
+200304|Septic tank sludge
+200306|Waste from sewage cleaning
+200307|Bulky waste
+200399|Municipal wastes not otherwise specified
+`.trim().split("\n").map(l=>{
+  const [c,d]=l.split("|"); const haz=c.endsWith("*");
+  return {code:haz?c.slice(0,-1):c, haz, desc:d};
+});
+
+const CHECKLIST = [
+ ["Confirm the site is in scope","Does this facility hold an environmental permit for a waste operation and receive controlled waste? If so, reg 4 applies from 1 October 2026."],
+ ["Check the household waste exception","Reg 4(2) disapplies the duty for HWRC household waste deposited by residents of the disposal authority's area. Commercial waste into a permitted site is still in scope."],
+ ["Record the operator profile","Permit number, operator name, contact details, site address, and deployment reference if this is mobile plant."],
+ ["Pay the £26 annual system fee","Payable on the first occasion the duty arises, then on each anniversary. The service can withhold entry of your data until it is paid."],
+ ["Decide your submission route","Approved software connected to the receipt of waste API, or the spreadsheet route. Confirm your vendor's timetable in writing."],
+ ["Check the weighbridge captures every field","Carrier registration number, D/R codes, container type and count, physical form, and hazardous or POPs detail all have to come off the gate."],
+ ["Test the two-working-day turnaround","Model a Friday afternoon load and a load received the day before a bank holiday. Those are where the clock bites."],
+ ["Name an owner for corrections","Reg 7 requires errors to be corrected as soon as reasonably practicable and within one month of discovery."],
+ ["Write an outage procedure","Reg 6: tell the Agency, make a written record inside the normal deadline, upload within 7 days of the outage being resolved."],
+ ["Train the gate on 'reason why' fields","If a carrier has no registration number, or hazardous waste arrives without a consignment note, the reason has to be recorded, not left blank."],
+ ["Split multi-consignment-note loads","Where a load arrives under more than one consignment note, each note is treated as a separate load and needs its own record."],
+ ["Keep the paper running alongside","Waste transfer notes, Annex VII forms and hazardous waste consignment notes all continue until further notice."],
+ ["Keep submitting returns","Permit waste returns and hazardous waste consignee returns continue, and consignee return charges still apply."]
+];
+
+/* ============================================================ STORAGE */
+const MEM = {};
+const Store = {
+  async get(k){
+    try{ if(window.storage){ const r=await window.storage.get(k,false); return r?r.value:null; } }catch(e){}
+    try{ const v=localStorage.getItem(k); if(v!==null) return v; }catch(e){}
+    return MEM[k]!==undefined?MEM[k]:null;
+  },
+  async set(k,v){
+    MEM[k]=v;
+    try{ if(window.storage){ await window.storage.set(k,v,false); return; } }catch(e){}
+    try{ localStorage.setItem(k,v); }catch(e){}
+  }
+};
+const KEY="gatehouse:v1";
+
+/* ============================================================ STATE */
+let S = { profile:{}, records:[], checks:{}, view:"dash", editing:null, refTab:"ewc", refQ:"", listQ:"", listF:"all", loaded:false };
+
+const uid = () => "R"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+
+async function load(){
+  const raw = await Store.get(KEY);
+  if(raw){ try{ const d=JSON.parse(raw); S.profile=d.profile||{}; S.records=d.records||[]; S.checks=d.checks||{}; }catch(e){} }
+  S.loaded=true;
+}
+let saveTimer;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>Store.set(KEY,JSON.stringify({profile:S.profile,records:S.records,checks:S.checks})),160);
+}
+
+/* ============================================================ WORKING-DAY CLOCK */
+const BH = new Set(BANK_HOLIDAYS);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function isWorkingDay(d){ const w=d.getDay(); if(w===0||w===6) return false; return !BH.has(iso(d)); }
+
+/* Reg 4(8): deadline is the end of the second working day after the day of receipt. */
+function deadlineFor(receivedISO){
+  if(!receivedISO) return null;
+  const r = new Date(receivedISO); if(isNaN(r)) return null;
+  const d = new Date(r.getFullYear(), r.getMonth(), r.getDate());
+  let counted = 0;
+  while(counted < 2){ d.setDate(d.getDate()+1); if(isWorkingDay(d)) counted++; }
+  d.setHours(23,59,59,999);
+  return d;
+}
+/* how many of the two statutory working days have already elapsed */
+function daysUsed(receivedISO){
+  if(!receivedISO) return 0;
+  const r=new Date(receivedISO); if(isNaN(r)) return 0;
+  const cur=new Date(r.getFullYear(),r.getMonth(),r.getDate());
+  const today=new Date(); today.setHours(0,0,0,0);
+  let used=0;
+  while(used<2){ cur.setDate(cur.getDate()+1); if(isWorkingDay(cur)){ if(cur<=today) used++; else break; } }
+  return used;
+}
+function clockState(rec){
+  if(rec.status==="submitted") return {k:"done",label:"Submitted",cls:"p-done"};
+  const dl=deadlineFor(rec.receivedAt);
+  if(!dl) return {k:"none",label:"No receipt time",cls:"p-warn"};
+  const now=new Date(), ms=dl-now;
+  if(ms<0) return {k:"bad",label:"Overdue",cls:"p-bad",ms,dl};
+  const hrs=ms/36e5;
+  const lab = hrs<24 ? `${Math.floor(hrs)}h ${Math.floor((hrs%1)*60)}m left`
+            : `${Math.floor(hrs/24)}d ${Math.floor(hrs%24)}h left`;
+  return {k: hrs<24?"warn":"ok", label:lab, cls: hrs<24?"p-warn":"p-ok", ms, dl};
+}
+const fmtDT = s => { if(!s) return "—"; const d=new Date(s); if(isNaN(d)) return "—";
+  return d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}); };
+const fmtD = d => d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+
+/* ============================================================ VALIDATION (Schedule 1, Part 2) */
+function validate(r){
+  const e=[], add=(p,m)=>e.push({p,m});
+  if(!r.operatorName) add("2(1)(a)","Operator name is missing.");
+  if(!r.permitNumber) add("2(1)(c)","Environmental permit number is missing.");
+  if(r.isMobilePlant && !r.deploymentRef) add("2(1)(d)","Mobile plant needs its deployment reference number.");
+  if(!r.facilityAddress) add("3","Address of the permitted facility is missing.");
+  if(!r.receivedAt) add("4","Date and time the waste was received is missing.");
+  if(!r.transporterName) add("5","Name of the person who transported the waste is missing.");
+  if(r.carrierRegType==="none"){ if(!r.noCarrierReason) add("7","No carrier or transporter number recorded — state the reason why."); }
+  else if(!r.carrierRegNumber) add("6(1)(b)","Carrier registration or transporter authorisation number is missing.");
+  if(r.hazardous){
+    if(!r.consignmentNoteCode && !r.noConsignmentNoteReason) add("8","Hazardous waste needs the consignment note code, or the reason there is none.");
+  }
+  if(r.brokerUsed){
+    if(!r.brokerName) add("9(1)(a)","Broker or dealer name and address are missing.");
+    if(!r.brokerRegNumber) add("9(1)(b)","Broker or dealer registration or authorisation number is missing.");
+  }
+  if(!(r.modes||[]).length) add("10","At least one mode of transport must be recorded.");
+  if((r.modes||[]).includes("Road") && !(r.vehicles||[]).filter(v=>v.trim()).length)
+    add("11","Road transport recorded — enter the registration number of each vehicle used.");
+  if(!r.description) add("12","A description of the controlled waste is missing.");
+  const items=r.wasteItems||[];
+  if(!items.length) add("13","At least one waste code must be recorded.");
+  items.forEach((it,i)=>{
+    const n=`Line ${i+1}`;
+    if(!/^\d{6}$/.test((it.code||"").replace(/\s/g,""))) add("13",`${n}: waste code must be six digits.`);
+    if(!it.weight) add("14(1)(a)",`${n}: total weight is missing.`);
+    if(!it.basis) add("14(1)(a)(ii)",`${n}: state whether the weight is actual or estimated.`);
+    const ops=it.operations||[];
+    if(!ops.length) add("14(1)(b)",`${n}: a D code or R code must be recorded.`);
+    ops.forEach((o,j)=>{
+      if(!o.code) add("14(1)(b)",`${n}, operation ${j+1}: D or R code missing.`);
+      if(!o.weight) add("14(1)(c)",`${n}, operation ${j+1}: weight the code applies to is missing.`);
+      if(!o.basis) add("14(1)(c)(ii)",`${n}, operation ${j+1}: state actual or estimated.`);
+    });
+    const cons=it.containers||[];
+    if(!cons.length || !cons.some(c=>c.type&&c.count)) add("14(1)(d)",`${n}: container type and number are missing.`);
+  });
+  if(r.hazardous){
+    const hp=(r.hpCodes||[]).filter(h=>h.code);
+    if(!hp.length && !r.popFlag && !r.hazardReason)
+      add("15(2)","Waste flagged hazardous — record HP codes, or 'POP', or the reason you cannot.");
+    hp.forEach(h=>{
+      const comp=(h.components||[]).filter(c=>c.name);
+      if(!comp.length && !r.hazardReason)
+        add("15(2)(a)(ii)",`${h.code}: record the chemical or biological components and concentration values, or the reason why not.`);
+    });
+    if(r.popFlag && !(r.pops||[]).some(p=>p.name) && !r.popsReason)
+      add("15(2)(b)(ii)","POP flagged — record the substances and concentrations, or the reason why not.");
+  }
+  if((r.pops||[]).some(p=>p.name && !p.conc) && !r.popsReason)
+    add("16(2)","A POP substance has no concentration and no reason recorded.");
+  if(!r.physicalForm) add("17","Physical form of the waste is missing.");
+  return e;
+}
+
+/* ============================================================ HELPERS */
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.remove("hidden");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.add("hidden"),2600); }
+function totalTonnes(r){
+  return (r.wasteItems||[]).reduce((s,i)=>{
+    const w=parseFloat(i.weight)||0; return s + (i.unit==="kg"? w/1000 : w); },0);
+}
+const STATUS_TAG = {draft:["t-draft","Draft"],ready:["t-ready","Ready"],submitted:["t-sub","Submitted"],
+  error:["t-err","Error"],corrected:["t-cor","Corrected"]};
+
+/* days until mandation */
+function daysToMandate(){
+  const t=new Date(); t.setHours(0,0,0,0);
+  const m=new Date(2026,9,1);
+  return Math.round((m-t)/864e5);
+}
+
+/* ============================================================ NAV */
+const NAV=[
+ {id:"dash",label:"Deadline board",icon:'<path d="M3 13h4l2 6 4-16 2 10h6"/>'},
+ {id:"new",label:"Log a load",icon:'<path d="M12 5v14M5 12h14"/>'},
+ {id:"records",label:"Records",icon:'<path d="M4 5h16v14H4zM4 10h16M9 10v9"/>'},
+ {id:"ref",label:"Code library",icon:'<path d="M4 5h7v14H4zM13 5h7v14h-7M7 9h1M16 9h1"/>'},
+ {id:"guide",label:"The rules",icon:'<path d="M12 7v6M12 16h.01M12 3a9 9 0 100 18 9 9 0 000-18z"/>'},
+ {id:"setup",label:"Site setup",icon:'<path d="M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2 2 2 0 11-4 0 1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.7 1.7 0 003 15a2 2 0 010-4 1.7 1.7 0 001.5-2.8l-.1-.1a2 2 0 112.8-2.8l.1.1A1.7 1.7 0 0110 4.6a2 2 0 014 0 1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1A1.7 1.7 0 0021 11a2 2 0 010 4z"/>'}
+];
+function overdueCount(){ return S.records.filter(r=>r.status!=="submitted" && clockState(r).k==="bad").length; }
+function pendingCount(){ return S.records.filter(r=>r.status!=="submitted").length; }
+
+function renderNav(){
+  const od=overdueCount(), pd=pendingCount();
+  document.getElementById("rail").innerHTML = NAV.map(n=>{
+    let b="";
+    if(n.id==="dash" && od) b=`<span class="badge">${od}</span>`;
+    else if(n.id==="records" && pd) b=`<span class="badge q">${pd}</span>`;
+    return `<button data-nav="${n.id}" class="${S.view===n.id?"on":""}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round" width="17" height="17">${n.icon}</svg>${n.label}${b}</button>`;
+  }).join("") + `<div class="railfoot">
+      <div class="k"><span>Log a load</span><span class="kbd">N</span></div>
+      <div class="k"><span>Search</span><span class="kbd">/</span></div>
+      <div class="k"><span>Deadline board</span><span class="kbd">B</span></div>
+      <div class="k"><span>Back</span><span class="kbd">Esc</span></div>
+    </div>`;
+  document.getElementById("tabs").innerHTML = NAV.map(n=>{
+    const short={dash:"Board",new:"Log",records:"Records",ref:"Codes",guide:"Rules",setup:"Setup"}[n.id];
+    const dot=(n.id==="dash"&&od)?'<span class="dot"></span>':"";
+    return `<button data-nav="${n.id}" class="${S.view===n.id?"on":""}">${dot}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round">${n.icon}</svg>${short}</button>`;
+  }).join("");
+}
+
+/* ============================================================ VIEWS */
+function viewDash(){
+  const pend = S.records.filter(r=>r.status!=="submitted")
+    .sort((a,b)=>{ const A=deadlineFor(a.receivedAt), B=deadlineFor(b.receivedAt);
+      return (A?A.getTime():9e15)-(B?B.getTime():9e15); });
+  const od = pend.filter(r=>clockState(r).k==="bad").length;
+  const soon = pend.filter(r=>clockState(r).k==="warn").length;
+  const dtm = daysToMandate();
+
+  const heroNum = od ? od : (soon ? soon : pend.length);
+  const heroCls = od ? "bad" : (soon ? "warn" : (pend.length?"ok":"ok"));
+  const heroTitle = od ? `${od===1?"load is":"loads are"} past the statutory deadline`
+    : soon ? `${soon===1?"load is":"loads are"} inside the final working day`
+    : pend.length ? `${pend.length===1?"load":"loads"} waiting to go to the service` : "Nothing waiting. The board is clear.";
+
+  const rows = pend.slice(0,10).map(r=>{
+    const c=clockState(r), used=daysUsed(r.receivedAt);
+    const meter=[0,1].map(i=>`<i class="${c.k==="bad"?"x":(i<used?"f":"")}"></i>`).join("");
+    return `<button class="brow" data-open="${r.id}">
+      <span class="pip ${c.cls}"></span>
+      <span>
+        <span class="who">${esc(r.transporterName||"Carrier not recorded")}</span>
+        <div class="ref">${esc(r.id)} · ${(r.wasteItems||[]).length} code${(r.wasteItems||[]).length===1?"":"s"} · ${totalTonnes(r).toFixed(2)} t · received ${fmtDT(r.receivedAt)}</div>
+        <div class="meter">${meter}</div>
+      </span>
+      <span class="clk" style="color:var(--${c.k==="bad"?"alert":c.k==="warn"?"signal":"live"})">${esc(c.label)}<br>
+        <span class="dim" style="font-weight:400">${c.dl?esc(fmtD(c.dl)):""}</span></span>
+    </button>`;
+  }).join("");
+
+  const submitted = S.records.filter(r=>r.status==="submitted").length;
+  const tonnes = S.records.reduce((s,r)=>s+totalTonnes(r),0);
+  const done = CHECKLIST.filter((_,i)=>S.checks[i]).length;
+
+  return `
+  <div class="dash">
+  <div>
+  <div class="board" style="margin-bottom:20px">
+    <div class="hazbar"></div>
+    <div class="board-top">
+      <div class="eyebrow">Statutory clock · reg 4(8) · end of the second working day</div>
+      <div class="lead">
+        <div class="bignum ${heroCls}">${pend.length?heroNum:"0"}</div>
+        <div class="lead-txt"><h2>${esc(heroTitle)}</h2>
+          <div class="small muted" style="margin-top:4px">
+            ${dtm>0?`Mandatory in <b class="mono" style="color:var(--signal)">${dtm}</b> days — 1 October 2026, England and Wales.`
+                   :`Mandatory since 1 October 2026 in England and Wales.`}
+          </div></div>
+      </div>
+    </div>
+    ${pend.length?`<div class="board-list">${rows}</div>`:
+      `<div class="empty" style="border:0"><p>No loads are waiting. Log a receipt as it comes over the weighbridge and the clock starts here.</p>
+       <button class="btn pri" data-nav="new">Log a load</button></div>`}
+  </div>
+
+  <div class="stats" style="margin-bottom:20px">
+    <div class="stat"><div class="n">${S.records.length}</div><div class="l">Records held</div></div>
+    <div class="stat"><div class="n" style="color:var(--live)">${submitted}</div><div class="l">Marked submitted</div></div>
+    <div class="stat"><div class="n">${tonnes.toFixed(1)}</div><div class="l">Tonnes logged</div></div>
+    <div class="stat"><div class="n" style="color:${done===CHECKLIST.length?"var(--live)":"var(--signal)"}">${done}/${CHECKLIST.length}</div><div class="l">Readiness</div></div>
+  </div>
+  </div>
+
+  <div>
+  <div class="card pad" style="margin-bottom:20px">
+    <div class="hd"><h2>Readiness for 1 October</h2></div>
+    <div class="progbar" style="margin-bottom:14px"><i style="width:${Math.round(done/CHECKLIST.length*100)}%"></i></div>
+    <div class="ck">${CHECKLIST.map((c,i)=>`
+      <label class="ck-item ${S.checks[i]?"on":""}">
+        <input type="checkbox" data-check="${i}" ${S.checks[i]?"checked":""}>
+        <span><span class="t">${esc(c[0])}</span><span class="s">${esc(c[1])}</span></span>
+      </label>`).join("")}</div>
+  </div>
+
+  <div class="disclaim">
+    <b>What this does and does not do.</b> This holds your Schedule 1 data, runs the working-day clock and checks each
+    record against the specified information before you send it. It is not connected to the DEFRA service and cannot
+    submit on your behalf — you still enter or upload the data through approved software or the spreadsheet route, then
+    paste the digital waste record number back here. Always check the current rules on GOV.UK.
+  </div>
+  </div>
+  </div>`;
+}
+
+/* ---------- record editor ---------- */
+function blankRecord(){
+  const p=S.profile;
+  return { id:uid(), createdAt:new Date().toISOString(), status:"draft",
+    operatorName:p.operatorName||"", operatorEmail:p.operatorEmail||"", operatorPhone:p.operatorPhone||"",
+    permitNumber:p.permitNumber||"", isMobilePlant:!!p.isMobilePlant, deploymentRef:p.deploymentRef||"",
+    facilityAddress:p.facilityAddress||"", receivedAt:localNow(),
+    transporterName:"", transporterAddress:"", transporterPhone:"", transporterEmail:"",
+    carrierRegType:"carrier", carrierRegNumber:"", noCarrierReason:"",
+    hazardous:false, consignmentNoteCode:"", noConsignmentNoteReason:"",
+    brokerUsed:false, brokerName:"", brokerAddress:"", brokerEmail:"", brokerPhone:"",
+    brokerRegType:"broker", brokerRegNumber:"",
+    modes:["Road"], vehicles:[""], description:"",
+    wasteItems:[newItem()],
+    hpCodes:[], hazardReason:"", popFlag:false, pops:[], popsReason:"",
+    physicalForm:"", specialHandling:"", dwrNumber:"", outage:false, outageResolvedAt:"", notes:"" };
+}
+const newItem = () => ({code:"",weight:"",unit:"t",basis:"actual",operations:[{code:"",weight:"",unit:"t",basis:"actual"}],containers:[{type:"",count:""}]});
+function localNow(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+
+function viewEditor(){
+  const r=S.editing; if(!r) return "";
+  const errs=validate(r), grouped={};
+  errs.forEach(e=>{ const k=e.p.split("(")[0]; (grouped[k]=grouped[k]||[]).push(e); });
+  const hasErr = p => errs.some(e=>e.p.startsWith(p)) ? '<span class="warnpip"></span>' : "";
+  const dl=deadlineFor(r.receivedAt);
+
+  const itemHtml=(it,i)=>`
+   <div class="sub-item">
+     <div class="sub-hd"><h4>Waste line ${i+1}</h4>
+       ${r.wasteItems.length>1?`<button class="iconbtn" data-delitem="${i}" aria-label="Remove line">×</button>`:""}</div>
+     <div class="grid2">
+       <label class="f"><span>Waste code <em>*</em></span>
+         <input type="text" class="mono" list="ewclist" inputmode="numeric" maxlength="8" placeholder="200301"
+           value="${esc(it.code)}" data-item="${i}" data-k="code"></label>
+       <div class="hint" style="align-self:end">${ewcDesc(it.code)}</div>
+     </div>
+     <div class="grid3">
+       <label class="f"><span>Total weight <em>*</em></span>
+         <input type="number" step="0.001" min="0" class="mono" value="${esc(it.weight)}" data-item="${i}" data-k="weight"></label>
+       <label class="f"><span>Unit</span><select data-item="${i}" data-k="unit">
+         <option value="t"${it.unit==="t"?" selected":""}>Tonnes</option>
+         <option value="kg"${it.unit==="kg"?" selected":""}>Kilograms</option></select></label>
+       <label class="f"><span>Actual or estimated <em>*</em></span><select data-item="${i}" data-k="basis">
+         <option value="actual"${it.basis==="actual"?" selected":""}>Actual</option>
+         <option value="estimated"${it.basis==="estimated"?" selected":""}>Estimated</option></select></label>
+     </div>
+
+     <div class="eyebrow" style="margin:2px 0 -4px">Recovery or disposal operation — para 14(1)(b)–(c)</div>
+     ${(it.operations||[]).map((o,j)=>`
+       <div class="grid3" style="align-items:end">
+         <label class="f"><span>D or R code <em>*</em></span>
+           <select class="mono" data-item="${i}" data-op="${j}" data-k="code">
+             <option value="">Select…</option>
+             <optgroup label="Recovery (Annex II)">${R_CODES.map(c=>`<option value="${c[0]}"${o.code===c[0]?" selected":""}>${c[0]} — ${esc(c[1]).slice(0,52)}</option>`).join("")}</optgroup>
+             <optgroup label="Disposal (Annex I)">${D_CODES.map(c=>`<option value="${c[0]}"${o.code===c[0]?" selected":""}>${c[0]} — ${esc(c[1]).slice(0,52)}</option>`).join("")}</optgroup>
+           </select></label>
+         <label class="f"><span>Weight it applies to <em>*</em></span>
+           <input type="number" step="0.001" min="0" class="mono" value="${esc(o.weight)}" data-item="${i}" data-op="${j}" data-k="weight"></label>
+         <div class="row" style="gap:6px">
+           <select data-item="${i}" data-op="${j}" data-k="basis" style="flex:1">
+             <option value="actual"${o.basis==="actual"?" selected":""}>Actual</option>
+             <option value="estimated"${o.basis==="estimated"?" selected":""}>Estimated</option></select>
+           ${it.operations.length>1?`<button class="iconbtn" data-delop="${i}:${j}" aria-label="Remove operation">×</button>`:""}
+         </div>
+       </div>`).join("")}
+     <button class="btn gho sm" data-addop="${i}">Add another operation</button>
+
+     <div class="eyebrow" style="margin:2px 0 -4px">Containers — para 14(1)(d)</div>
+     ${(it.containers||[]).map((c,j)=>`
+       <div class="row" style="gap:8px;align-items:end">
+         <label class="f" style="flex:2;min-width:150px"><span>Container type <em>*</em></span>
+           <select data-item="${i}" data-con="${j}" data-k="type">
+             <option value="">Select…</option>
+             ${CONTAINER_TYPES.map(t=>`<option${c.type===t?" selected":""}>${t}</option>`).join("")}
+           </select></label>
+         <label class="f" style="flex:1;min-width:82px"><span>Number <em>*</em></span>
+           <input type="number" min="1" step="1" class="mono" value="${esc(c.count)}" data-item="${i}" data-con="${j}" data-k="count"></label>
+         ${it.containers.length>1?`<button class="iconbtn" data-delcon="${i}:${j}" aria-label="Remove container">×</button>`:""}
+       </div>`).join("")}
+     <button class="btn gho sm" data-addcon="${i}">Add another container type</button>
+   </div>`;
+
+  return `
+  <div class="hd">
+    <h2>${r._isNew?"Log a load":"Edit record"}</h2>
+    <span class="sub mono">${esc(r.id)}</span>
+    <span class="tag ${STATUS_TAG[r.status][0]}" style="margin-left:auto">${STATUS_TAG[r.status][1]}</span>
+  </div>
+
+  <div class="edit">
+  <div class="edit-main">
+
+  ${dl?`<div class="card pad" style="margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+     <div class="pip ${clockState(r).cls}" style="height:40px"></div>
+     <div><div class="eyebrow" style="margin:0 0 3px">Submit by</div>
+       <div class="mono" style="font-size:15px;font-weight:600">${esc(fmtD(dl))}</div>
+       <div class="xs dim">Second working day after receipt. Weekends, Good Friday, Christmas Day and bank holidays do not count.</div></div>
+     <div class="mono" style="margin-left:auto;font-weight:600;color:var(--${clockState(r).k==="bad"?"alert":clockState(r).k==="warn"?"signal":"live"})">${esc(clockState(r).label)}</div>
+   </div>`:""}
+
+  <details class="fs" open><summary>Site and receipt ${hasErr("2")||hasErr("3")||hasErr("4")}<span class="para">Sch 1 ¶2–4</span></summary>
+    <div class="fs-body">
+      <div class="grid2">
+        <label class="f"><span>Operator name <em>*</em></span><input type="text" value="${esc(r.operatorName)}" data-f="operatorName"></label>
+        <label class="f"><span>Environmental permit number <em>*</em></span><input type="text" class="mono" value="${esc(r.permitNumber)}" data-f="permitNumber"></label>
+        <label class="f"><span>Operator email</span><input type="email" value="${esc(r.operatorEmail)}" data-f="operatorEmail"></label>
+        <label class="f"><span>Operator telephone</span><input type="tel" value="${esc(r.operatorPhone)}" data-f="operatorPhone"></label>
+      </div>
+      <label class="f"><span>Address of the permitted facility <em>*</em></span><textarea data-f="facilityAddress">${esc(r.facilityAddress)}</textarea></label>
+      <label class="chk"><input type="checkbox" data-f="isMobilePlant" ${r.isMobilePlant?"checked":""}>
+        <span>This is mobile plant and the permit requires deployment approval</span></label>
+      ${r.isMobilePlant?`<label class="f"><span>Deployment reference number <em>*</em></span>
+        <input type="text" class="mono" value="${esc(r.deploymentRef)}" data-f="deploymentRef"></label>`:""}
+      <label class="f"><span>Date and time received <em>*</em></span>
+        <input type="datetime-local" class="mono" value="${esc(r.receivedAt)}" data-f="receivedAt"></label>
+      <div class="hint">Where one load arrives under more than one hazardous waste consignment note, each note counts as a separate load and needs its own record.</div>
+    </div></details>
+
+  <details class="fs"><summary>Transporter ${hasErr("5")||hasErr("6")||hasErr("7")||hasErr("8")}<span class="para">Sch 1 ¶5–8</span></summary>
+    <div class="fs-body">
+      <label class="f"><span>Name of the person who transported the waste <em>*</em></span>
+        <input type="text" value="${esc(r.transporterName)}" data-f="transporterName"></label>
+      <div class="grid2">
+        <label class="f"><span>Telephone</span><input type="tel" value="${esc(r.transporterPhone)}" data-f="transporterPhone"></label>
+        <label class="f"><span>Email</span><input type="email" value="${esc(r.transporterEmail)}" data-f="transporterEmail"></label>
+      </div>
+      <label class="f"><span>Address</span><textarea data-f="transporterAddress">${esc(r.transporterAddress)}</textarea></label>
+      <div class="grid2">
+        <label class="f"><span>Registration type</span><select data-f="carrierRegType">
+          <option value="carrier"${r.carrierRegType==="carrier"?" selected":""}>Carrier registration number</option>
+          <option value="transporter"${r.carrierRegType==="transporter"?" selected":""}>Transporter authorisation number</option>
+          <option value="none"${r.carrierRegType==="none"?" selected":""}>Neither held</option></select></label>
+        ${r.carrierRegType!=="none"?`<label class="f"><span>Number <em>*</em></span>
+          <input type="text" class="mono" value="${esc(r.carrierRegNumber)}" data-f="carrierRegNumber"></label>`:""}
+      </div>
+      ${r.carrierRegType==="none"?`<label class="f"><span>Reason there is no number <em>*</em></span>
+        <textarea data-f="noCarrierReason" placeholder="Para 7 requires the reason why to be recorded.">${esc(r.noCarrierReason)}</textarea></label>`:""}
+
+      <label class="chk"><input type="checkbox" data-f="hazardous" ${r.hazardous?"checked":""}>
+        <span>This load is hazardous controlled waste</span></label>
+      ${r.hazardous?`
+      <div class="grid2">
+        <label class="f"><span>Consignment note code</span>
+          <input type="text" class="mono" value="${esc(r.consignmentNoteCode)}" data-f="consignmentNoteCode" placeholder="ABC123/00001"></label>
+        <label class="f"><span>If no note, the reason why</span>
+          <input type="text" value="${esc(r.noConsignmentNoteReason)}" data-f="noConsignmentNoteReason"></label>
+      </div>`:""}
+    </div></details>
+
+  <details class="fs"><summary>Broker or dealer ${hasErr("9")}<span class="para">Sch 1 ¶9</span></summary>
+    <div class="fs-body">
+      <label class="chk"><input type="checkbox" data-f="brokerUsed" ${r.brokerUsed?"checked":""}>
+        <span>Transport was arranged by a broker or dealer on someone else's behalf</span></label>
+      ${r.brokerUsed?`
+        <div class="grid2">
+          <label class="f"><span>Name <em>*</em></span><input type="text" value="${esc(r.brokerName)}" data-f="brokerName"></label>
+          <label class="f"><span>Registration type</span><select data-f="brokerRegType">
+            <option value="broker"${r.brokerRegType==="broker"?" selected":""}>Broker or dealer registration number</option>
+            <option value="auth"${r.brokerRegType==="auth"?" selected":""}>Broker or dealer authorisation number</option></select></label>
+          <label class="f"><span>Number <em>*</em></span><input type="text" class="mono" value="${esc(r.brokerRegNumber)}" data-f="brokerRegNumber"></label>
+          <label class="f"><span>Email</span><input type="email" value="${esc(r.brokerEmail)}" data-f="brokerEmail"></label>
+          <label class="f"><span>Telephone</span><input type="tel" value="${esc(r.brokerPhone)}" data-f="brokerPhone"></label>
+        </div>
+        <label class="f"><span>Address <em>*</em></span><textarea data-f="brokerAddress">${esc(r.brokerAddress)}</textarea></label>`
+        :`<div class="hint">Leave unticked where the carrier came direct from the producer with no broker or dealer involved.</div>`}
+    </div></details>
+
+  <details class="fs"><summary>Transport ${hasErr("10")||hasErr("11")}<span class="para">Sch 1 ¶10–11</span></summary>
+    <div class="fs-body">
+      <div><div class="eyebrow">Mode of transport <em style="color:var(--signal);font-style:normal">*</em></div>
+        <div class="chips">${TRANSPORT_MODES.map(m=>`<button class="chip ${(r.modes||[]).includes(m)?"on":""}" data-mode="${m}">${m}</button>`).join("")}</div></div>
+      ${(r.modes||[]).includes("Road")?`
+        <div><div class="eyebrow">Vehicle registration numbers <em style="color:var(--signal);font-style:normal">*</em></div>
+          ${(r.vehicles||[""]).map((v,i)=>`<div class="row" style="margin-bottom:7px">
+            <input type="text" class="mono" style="flex:1;text-transform:uppercase" placeholder="AB12 CDE" value="${esc(v)}" data-veh="${i}">
+            ${r.vehicles.length>1?`<button class="iconbtn" data-delveh="${i}" aria-label="Remove vehicle">×</button>`:""}
+          </div>`).join("")}
+          <button class="btn gho sm" data-addveh="1">Add another vehicle</button></div>`:""}
+    </div></details>
+
+  <details class="fs" open><summary>Waste description and codes ${hasErr("12")||hasErr("13")||hasErr("14")}<span class="para">Sch 1 ¶12–14</span></summary>
+    <div class="fs-body">
+      <label class="f"><span>Description of the controlled waste <em>*</em></span>
+        <textarea data-f="description" placeholder="Plain description of what actually arrived.">${esc(r.description)}</textarea></label>
+      ${r.wasteItems.map(itemHtml).join("")}
+      <button class="btn gho sm" data-additem="1">Add another waste code</button>
+    </div></details>
+
+  <details class="fs"><summary>Hazardous properties and POPs ${hasErr("15")||hasErr("16")}<span class="para">Sch 1 ¶15–16</span></summary>
+    <div class="fs-body">
+      ${!r.hazardous?`<div class="hint">This load is not currently flagged as hazardous. Tick the hazardous box in the Transporter section if it has any Annex III property or exceeds a POPs concentration limit.</div>`:""}
+      <div><div class="eyebrow">HP codes present</div>
+        <div class="chips">${HP_CODES.map(h=>`<button class="chip ${(r.hpCodes||[]).some(x=>x.code===h[0])?"on":""}" data-hp="${h[0]}" title="${esc(h[1])}">${h[0]}</button>`).join("")}</div></div>
+      ${(r.hpCodes||[]).map((h,i)=>`
+        <div class="sub-item">
+          <div class="sub-hd"><h4>${h.code} — ${esc((HP_CODES.find(x=>x[0]===h.code)||[,""])[1])}</h4></div>
+          ${(h.components||[{name:"",conc:"",unit:"mg/kg"}]).map((c,j)=>`
+            <div class="row" style="gap:8px;align-items:end">
+              <label class="f" style="flex:2;min-width:140px"><span>Chemical or biological component</span>
+                <input type="text" value="${esc(c.name)}" data-hpi="${i}" data-hpc="${j}" data-k="name"></label>
+              <label class="f" style="flex:1;min-width:88px"><span>Concentration</span>
+                <input type="text" class="mono" value="${esc(c.conc)}" data-hpi="${i}" data-hpc="${j}" data-k="conc"></label>
+              <label class="f" style="flex:0 0 92px"><span>Unit</span>
+                <select data-hpi="${i}" data-hpc="${j}" data-k="unit">
+                  ${["mg/kg","%","ppm","µg/kg","mg/l"].map(u=>`<option${c.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
+            </div>`).join("")}
+          <button class="btn gho sm" data-addhpc="${i}">Add component</button>
+        </div>`).join("")}
+
+      <label class="chk"><input type="checkbox" data-f="popFlag" ${r.popFlag?"checked":""}>
+        <span>Waste exceeds a POPs concentration limit — record the hazard code as <b class="mono">POP</b></span></label>
+
+      <div><div class="eyebrow">POPs present — para 16</div>
+        ${(r.pops||[]).map((p,i)=>`
+          <div class="row" style="gap:8px;align-items:end;margin-bottom:8px">
+            <label class="f" style="flex:2;min-width:150px"><span>Substance</span>
+              <select data-popi="${i}" data-k="name">
+                <option value="">Select…</option>
+                <optgroup label="Named in Schedule 1 ¶15(1)(b)">${POPS_NAMED.map(s=>`<option${p.name===s?" selected":""}>${esc(s)}</option>`).join("")}</optgroup>
+                <optgroup label="Other Annex IV substances">${POPS_OTHER.map(s=>`<option${p.name===s?" selected":""}>${esc(s)}</option>`).join("")}</optgroup>
+              </select></label>
+            <label class="f" style="flex:1;min-width:90px"><span>Concentration</span>
+              <input type="text" class="mono" value="${esc(p.conc)}" data-popi="${i}" data-k="conc"></label>
+            <label class="f" style="flex:0 0 92px"><span>Unit</span>
+              <select data-popi="${i}" data-k="unit">${["mg/kg","%","ppm","µg/kg"].map(u=>`<option${p.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
+            <button class="iconbtn" data-delpop="${i}" aria-label="Remove substance">×</button>
+          </div>`).join("")}
+        <button class="btn gho sm" data-addpop="1">Add a POP substance</button></div>
+
+      <label class="f"><span>If you cannot state HP codes or components, the reason why</span>
+        <textarea data-f="hazardReason">${esc(r.hazardReason)}</textarea></label>
+      <label class="f"><span>If you cannot state a POP substance or concentration, the reason why</span>
+        <textarea data-f="popsReason">${esc(r.popsReason)}</textarea></label>
+    </div></details>
+
+  <details class="fs"><summary>Form and handling ${hasErr("17")}<span class="para">Sch 1 ¶17–18</span></summary>
+    <div class="fs-body">
+      <div><div class="eyebrow">Physical form <em style="color:var(--signal);font-style:normal">*</em></div>
+        <div class="chips">${PHYSICAL_FORMS.map(f=>`<button class="chip ${r.physicalForm===f?"on":""}" data-form="${f}">${f}</button>`).join("")}</div></div>
+      <label class="f"><span>Special handling requirements</span>
+        <textarea data-f="specialHandling" placeholder="Leave blank if none apply.">${esc(r.specialHandling)}</textarea></label>
+    </div></details>
+
+  <details class="fs"><summary>Submission and outage<span class="para">Regs 3(4), 6, 7</span></summary>
+    <div class="fs-body">
+      <label class="f"><span>Digital waste record number</span>
+        <input type="text" class="mono" placeholder="Paste the number returned by the service" value="${esc(r.dwrNumber)}" data-f="dwrNumber"></label>
+      <div class="hint">Reg 4(5)(b) is only satisfied once you have this number back. Until then the record is not checked in.</div>
+      <label class="f"><span>Status</span><select data-f="status">
+        ${Object.entries(STATUS_TAG).map(([k,v])=>`<option value="${k}"${r.status===k?" selected":""}>${v[1]}</option>`).join("")}</select></label>
+      <label class="chk"><input type="checkbox" data-f="outage" ${r.outage?"checked":""}>
+        <span>Recorded during an outage — written record kept under reg 6(2)(b)</span></label>
+      ${r.outage?`<label class="f"><span>Date the outage was resolved</span>
+        <input type="date" class="mono" value="${esc(r.outageResolvedAt)}" data-f="outageResolvedAt"></label>
+        ${r.outageResolvedAt?`<div class="note">Upload by <b class="mono">${esc(outageDue(r.outageResolvedAt))}</b> — within 7 days beginning the day after the outage was resolved.</div>`:""}
+        <div class="hint">Tell the Environment Agency as soon as reasonably practicable unless you have had an outage notification.</div>`:""}
+      <label class="f"><span>Internal notes</span><textarea data-f="notes">${esc(r.notes)}</textarea></label>
+    </div></details>
+
+  </div>
+  <aside class="edit-side">
+  <div class="vpanel ${errs.length?"fail":"pass"}">
+    <div class="vh">${errs.length?`${errs.length} field${errs.length===1?"":"s"} short of Schedule 1`:"Complete against Schedule 1"}</div>
+    ${errs.length?`<ul>${errs.map(e=>`<li>${esc(e.m)} <span class="pn">¶${esc(e.p)}</span></li>`).join("")}</ul>`
+      :`<ul style="list-style:none;padding-left:14px"><li class="muted">Every specified information item has a value. Enter it into the service and paste the record number back.</li></ul>`}
+  </div>
+
+  <div class="row" style="gap:9px">
+    <button class="btn pri" data-save="1">Save record</button>
+    <button class="btn gho" data-cancel="1">Cancel</button>
+    ${!r._isNew?`<button class="btn danger" data-delete="${r.id}">Delete</button>`:""}
+  </div>
+  <div class="xs dim" style="text-align:center">
+    <span class="kbd">${navigator.platform.indexOf("Mac")>=0?"⌘":"Ctrl"}</span> + <span class="kbd">S</span> to save ·
+    <span class="kbd">Esc</span> to cancel</div>
+  </aside>
+  </div>
+  <datalist id="ewclist">${EWC_RAW.map(e=>`<option value="${e.code}">${esc(e.desc)}</option>`).join("")}</datalist>`;
+}
+function outageDue(dateStr){
+  const d=new Date(dateStr); if(isNaN(d)) return "—";
+  d.setDate(d.getDate()+7);
+  return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+}
+function ewcDesc(code){
+  const c=(code||"").replace(/\s/g,""); if(c.length<6) return "";
+  const f=EWC_RAW.find(e=>e.code===c);
+  return f ? `${f.haz?'<span class="tag t-haz">Hazardous</span> ':""}${esc(f.desc)}` :
+    '<span class="dim">Not in the built-in list — check the classification guidance.</span>';
+}
+
+/* ---------- records list ---------- */
+function viewRecords(){
+  const q=S.listQ.toLowerCase();
+  let rs=S.records.slice().sort((a,b)=>new Date(b.receivedAt||0)-new Date(a.receivedAt||0));
+  if(S.listF==="pending") rs=rs.filter(r=>r.status!=="submitted");
+  if(S.listF==="overdue") rs=rs.filter(r=>r.status!=="submitted"&&clockState(r).k==="bad");
+  if(S.listF==="haz") rs=rs.filter(r=>r.hazardous);
+  if(S.listF==="submitted") rs=rs.filter(r=>r.status==="submitted");
+  if(q) rs=rs.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+
+  return `
+  <div class="hd"><h2>Records</h2><span class="sub">${rs.length} of ${S.records.length}</span>
+    <button class="btn pri sm" data-nav="new" style="margin-left:auto">Log a load</button></div>
+  <div class="filters" style="margin-bottom:14px">
+    <input type="text" placeholder="Search carrier, code, permit, VRN…" value="${esc(S.listQ)}" data-listq="1">
+    <div class="seg">${[["all","All"],["pending","Pending"],["overdue","Overdue"],["haz","Hazardous"],["submitted","Submitted"]]
+      .map(f=>`<button data-lf="${f[0]}" class="${S.listF===f[0]?"on":""}">${f[1]}</button>`).join("")}</div>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+    <button class="btn gho sm" data-export="csv">Export CSV</button>
+    <button class="btn gho sm" data-export="json">Back up as JSON</button>
+    <button class="btn gho sm" data-import="1">Restore from JSON</button>
+    ${!S.records.length?`<button class="btn gho sm" data-demo="1" style="margin-left:auto">Load sample loads</button>`:""}
+  </div>
+  ${rs.length? `<div class="rec-grid">${rs.map(docket).join("")}</div>`
+   : `<div class="empty"><p>${S.records.length?"No records match that filter.":"No records yet. Log the first load as it comes over the weighbridge."}</p>
+      <button class="btn pri" data-nav="new">Log a load</button></div>`}`;
+}
+function docket(r){
+  const c=clockState(r), errs=validate(r);
+  const cls = r.status==="submitted"?"done":c.k;
+  const codes=(r.wasteItems||[]).filter(i=>i.code).map(i=>{
+    const f=EWC_RAW.find(e=>e.code===i.code);
+    return `<span class="code ${f&&f.haz?"h":""}">${esc(i.code)}</span>`; }).join("");
+  const ops=[...new Set((r.wasteItems||[]).flatMap(i=>(i.operations||[]).map(o=>o.code)).filter(Boolean))]
+    .map(o=>`<span class="code">${esc(o)}</span>`).join("");
+  return `<div class="docket ${cls}" data-open="${r.id}" role="button" tabindex="0">
+    <div class="d-top">
+      <div><div class="d-ref">${esc(r.id)}${r.dwrNumber?` · DWR ${esc(r.dwrNumber)}`:""}</div>
+        <div class="d-title">${esc(r.transporterName||"Carrier not recorded")}</div></div>
+      <div class="row" style="gap:5px">
+        ${r.hazardous?'<span class="tag t-haz">Haz</span>':""}
+        ${r.popFlag?'<span class="tag t-pop">POP</span>':""}
+        <span class="tag ${STATUS_TAG[r.status][0]}">${STATUS_TAG[r.status][1]}</span>
+      </div>
+    </div>
+    <div class="d-grid">
+      <div class="d-f"><div class="k">Received</div><div class="v">${esc(fmtDT(r.receivedAt))}</div></div>
+      <div class="d-f"><div class="k">Submit by</div><div class="v" style="color:var(--${c.k==="bad"?"alert":c.k==="warn"?"signal":c.k==="done"?"muted":"live"})">${c.dl?esc(fmtD(c.dl)):"—"}</div></div>
+      <div class="d-f"><div class="k">Weight</div><div class="v">${totalTonnes(r).toFixed(3)} t</div></div>
+      <div class="d-f"><div class="k">Vehicle</div><div class="v">${esc((r.vehicles||[]).filter(Boolean).join(", ")||"—")}</div></div>
+      <div class="d-f"><div class="k">Carrier no.</div><div class="v">${esc(r.carrierRegNumber||(r.carrierRegType==="none"?"None held":"—"))}</div></div>
+      <div class="d-f"><div class="k">Form</div><div class="v">${esc(r.physicalForm||"—")}</div></div>
+    </div>
+    <div class="row" style="gap:12px">
+      <div class="d-codes">${codes||'<span class="dim xs">No waste codes</span>'}</div>
+      ${ops?`<div class="d-codes" style="margin-left:auto">${ops}</div>`:""}
+    </div>
+    ${errs.length?`<div class="xs" style="color:var(--alert)">${errs.length} field${errs.length===1?"":"s"} still short of Schedule 1</div>`
+      :`<div class="xs" style="color:var(--live)">Complete against Schedule 1</div>`}
+  </div>`;
+}
+
+/* ---------- reference ---------- */
+function viewRef(){
+  const q=S.refQ.toLowerCase().trim();
+  const tabs=[["ewc","Waste codes"],["r","Recovery R"],["d","Disposal D"],["hp","Hazard HP"],["pop","POPs"],["misc","Lists"]];
+  let body="";
+  const rowsOf = arr => arr.map(([c,d])=>`<div class="r"><div class="c">${esc(c)}</div><div class="d">${esc(d)}</div></div>`).join("");
+  if(S.refTab==="ewc"){
+    const list=EWC_RAW.filter(e=>!q||e.code.includes(q)||e.desc.toLowerCase().includes(q));
+    body=`<div class="rt wide">${list.length?list.map(e=>`<div class="r ${e.haz?"haz":""}">
+      <div class="c">${esc(e.code)}${e.haz?"*":""}</div><div class="d">${esc(e.desc)}</div></div>`).join("")
+      :'<div class="r"><div class="c">—</div><div class="d">No match. Any valid six-digit code can still be typed into a record.</div></div>'}</div>
+      <div class="hint" style="margin-top:10px">* marks an absolute hazardous entry. This is a working subset of the List of Wastes, not the full list — check the classification guidance for mirror entries and anything not shown here.</div>`;
+  } else if(S.refTab==="r"){ body=`<div class="rt">${rowsOf(R_CODES.filter(c=>!q||c.join(" ").toLowerCase().includes(q)))}</div>
+    <div class="hint" style="margin-top:10px">Annex II to the Waste Framework Directive.</div>`; }
+  else if(S.refTab==="d"){ body=`<div class="rt">${rowsOf(D_CODES.filter(c=>!q||c.join(" ").toLowerCase().includes(q)))}</div>
+    <div class="hint" style="margin-top:10px">Annex I to the Waste Framework Directive.</div>`; }
+  else if(S.refTab==="hp"){ body=`<div class="rt">${rowsOf(HP_CODES.filter(c=>!q||c.join(" ").toLowerCase().includes(q)))}</div>
+    <div class="hint" style="margin-top:10px">Annex III to the Waste Framework Directive. Record the components and concentrations behind each code.</div>`; }
+  else if(S.refTab==="pop"){
+    const n=POPS_NAMED.filter(s=>!q||s.toLowerCase().includes(q)), o=POPS_OTHER.filter(s=>!q||s.toLowerCase().includes(q));
+    body=`<div class="eyebrow">Named in Schedule 1 ¶15(1)(b) — exceeding these limits means recording the hazard code as POP</div>
+      <div class="rt" style="margin-bottom:16px">${n.map(s=>`<div class="r"><div class="c">POP</div><div class="d">${esc(s)}</div></div>`).join("")||"—"}</div>
+      <div class="eyebrow">Other Annex IV substances that trigger para 16 recording</div>
+      <div class="rt">${o.map(s=>`<div class="r"><div class="c">POP</div><div class="d">${esc(s)}</div></div>`).join("")||"—"}</div>`;
+  } else {
+    body=`<div class="eyebrow">Physical form — ¶17</div><div class="rt" style="margin-bottom:16px">
+      ${PHYSICAL_FORMS.map((f,i)=>`<div class="r"><div class="c">${i+1}</div><div class="d">${f}</div></div>`).join("")}</div>
+      <div class="eyebrow">Modes of transport — ¶10</div><div class="rt" style="margin-bottom:16px">
+      ${TRANSPORT_MODES.map((f,i)=>`<div class="r"><div class="c">${i+1}</div><div class="d">${f}</div></div>`).join("")}</div>
+      <div class="eyebrow">Container types — ¶14(1)(d)</div><div class="rt" style="margin-bottom:16px">
+      ${CONTAINER_TYPES.map((f,i)=>`<div class="r"><div class="c">${i+1}</div><div class="d">${f}</div></div>`).join("")}</div>
+      <div class="eyebrow">Bank holidays used by the clock — England and Wales</div><div class="rt">
+      ${BANK_HOLIDAYS.map(b=>`<div class="r"><div class="c">${b.slice(0,4)}</div><div class="d">${new Date(b).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>`).join("")}</div>`;
+  }
+  return `<div class="hd"><h2>Code library</h2><span class="sub">The lists Schedule 1 points at</span></div>
+    <div class="ref-search"><div class="seg" style="margin-bottom:9px">
+      ${tabs.map(t=>`<button data-rt="${t[0]}" class="${S.refTab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>
+      ${S.refTab!=="misc"?`<input type="text" placeholder="Search codes and descriptions…" value="${esc(S.refQ)}" data-refq="1">`:""}</div>
+    ${body}`;
+}
+
+/* ---------- guide ---------- */
+function viewGuide(){
+  return `<div class="hd"><h2>The rules</h2><span class="sub">Phase 1 — receipt of waste</span></div>
+  <div class="guide">
+  <div class="prose">
+    <div class="note"><b>The short version.</b> From 1 October 2026, if you hold an environmental permit to run a waste
+    operation in England or Wales, you have to make a digital record of every load of controlled waste you receive and
+    get it into the DEFRA digital waste tracking system by the end of the second working day after the day it arrived.
+    Paper transfer notes and consignment notes carry on alongside it for now.</div>
+
+    <h3>Timeline</h3>
+    <div class="tl">
+      <div class="e done"><div class="d8">April 2022</div><div class="t8">Policy paper published</div>
+        <div class="b8">DEFRA sets out mandatory digital waste tracking across all four nations.</div></div>
+      <div class="e done"><div class="d8">February 2025</div><div class="t8">Implementation deferred</div>
+        <div class="b8">The original April 2025 date is pushed back after industry feedback, and the approach becomes phased.</div></div>
+      <div class="e done"><div class="d8">23 April 2026</div><div class="t8">England regulations laid</div>
+        <div class="b8">Draft laid before Parliament, later made as SI 2026/729. Wales legislated separately as SI 2026/105.</div></div>
+      <div class="e done"><div class="d8">28 April 2026</div><div class="t8">Public beta opens</div>
+        <div class="b8">Permitted receiving sites and software vendors can register, integrate and test without penalty.</div></div>
+      <div class="e done"><div class="d8">7 August 2026</div><div class="t8">GOV.UK guidance published</div>
+        <div class="b8">The "check if you need to report the waste you receive" guidance goes live with the operational detail.</div></div>
+      <div class="e now"><div class="d8">1 October 2026</div><div class="t8">Mandatory — England and Wales</div>
+        <div class="b8">Permitted and licensed receiving sites must record every load. Roughly 12,000 sites in scope.</div></div>
+      <div class="e"><div class="d8">January 2027</div><div class="t8">Scotland follows</div>
+        <div class="b8">Scottish permitted receiving sites come in. Reporting on Northern Ireland's date has been inconsistent — some sources say October 2026, others January 2027. Confirm with DAERA if you operate there.</div></div>
+      <div class="e"><div class="d8">Spring 2027</div><div class="t8">Phase 2 public beta</div>
+        <div class="b8">Carriers, brokers and dealers get their turn to test.</div></div>
+      <div class="e"><div class="d8">October 2027</div><div class="t8">Phase 2 mandatory</div>
+        <div class="b8">Waste collectors — carriers, brokers and dealers — join, making the chain traceable end to end.</div></div>
+    </div>
+
+    <h3>Who is caught in phase 1</h3>
+    <p>The duty sits with the operator of a permitted facility that receives controlled waste — permitted operations,
+    installations, mobile plants, and permitted sites located where the waste is produced. Controlled waste means
+    household, industrial and commercial waste, hazardous or not.</p>
+    <p>Producers, carriers and brokers are not directly mandated yet. If you only move waste rather than receive it at a
+    permitted site, your obligation lands a year later.</p>
+
+    <h3>Who is out</h3>
+    <ul>
+      <li>Household waste recycling centres taking household waste from residents of the disposal authority's area. Commercial waste into a permitted site is still in.</li>
+      <li>HWRC operators in Wales.</li>
+      <li>Digitally excluded persons — narrowly defined as age, disability, location, or a religious order whose beliefs rule out electronic records. Preferring paper, finding software unfamiliar, or facing extra cost do not qualify.</li>
+    </ul>
+
+    <h3>The deadline</h3>
+    <p>The end of the second working day after the day the load was received. A working day excludes Saturdays,
+    Sundays, Christmas Day, Good Friday and bank holidays. Waste received at 9am on a Monday has to be in by 11:59pm on
+    the Wednesday. The record is only checked in once the service has returned a digital waste record number.</p>
+    <p>Where hazardous waste arrives with more than one consignment note, each note is a separate load and needs its own
+    record. Piped waste has its own timing rules based on when the piping ends or the quarter closes.</p>
+
+    <h3>When it goes wrong</h3>
+    <ul>
+      <li><b>Errors:</b> correct as soon as reasonably practicable, and always within one month of discovering them. That covers both your own data and information given to you.</li>
+      <li><b>Outages:</b> tell the Environment Agency unless you have had an outage notification, make a written record within the normal deadline, and get it into the service within 7 days of the outage being resolved.</li>
+      <li><b>Digital exclusion:</b> hold a digitally excluded number, make a written record within the same deadline, include the number in it, and keep it for at least 3 years.</li>
+    </ul>
+
+    <h3>What it costs and what it costs to get wrong</h3>
+    <p>A £26 annual system fee, payable when the duty first arises and on each anniversary. The service can withhold
+    entry of your data until it is paid.</p>
+    <div class="note red"><b>Sanctions.</b> A fixed monetary penalty of £1,000, a variable monetary penalty of unlimited
+    amount, a compliance notice, or an enforcement cost recovery notice. Criminal prosecution carries an unlimited fine.
+    Knowingly making false or misleading statements or records to a regulator carries up to 2 years in prison. Civil
+    sanctions and convictions go on a public register.</div>
+
+    <h3>What still runs on paper</h3>
+    <ul>
+      <li>Waste transfer notes, Annex VII forms and hazardous waste consignment notes, until further notice.</li>
+      <li>Waste returns under your permit conditions.</li>
+      <li>Hazardous waste consignee returns — the charges still apply.</li>
+    </ul>
+
+    <h3>Where the data goes</h3>
+    <p>The model is API-first. Most sites will submit through waste management software connected to the DEFRA receipt
+    of waste API, with a spreadsheet route for those without it. If you are buying software, ask the vendor to show you
+    a live submission against Schedule 1 rather than a roadmap slide.</p>
+
+  </div>
+  <aside class="guide-side">
+    <div class="card pad">
+    <h3>Sources</h3>
+    <ul>
+      <li><a href="https://www.gov.uk/guidance/digital-waste-tracking-check-if-you-need-to-report-the-waste-you-receive" target="_blank" rel="noopener">GOV.UK — check if you need to report the waste you receive</a></li>
+      <li><a href="https://www.legislation.gov.uk/uksi/2026/729/made" target="_blank" rel="noopener">The Digital Waste Tracking (England) Regulations 2026</a></li>
+      <li><a href="https://www.legislation.gov.uk/cy/wsi/2026/105/made" target="_blank" rel="noopener">The Digital Waste Tracking (Wales) Regulations 2026</a></li>
+      <li><a href="https://www.gov.uk/government/publications/digital-waste-tracking-service/digital-waste-tracking-service" target="_blank" rel="noopener">DEFRA digital waste tracking service policy paper</a></li>
+      <li><a href="https://www.gov.uk/government/publications/waste-classification-technical-guidance" target="_blank" rel="noopener">Waste classification technical guidance</a></li>
+      <li><a href="https://github.com/defra/waste-tracking-service" target="_blank" rel="noopener">DEFRA waste tracking service on GitHub — API detail</a></li>
+    </ul>
+    <p class="dim small">DEFRA support line 03000 203 781, Monday to Friday, 8am to 5pm. This summary was compiled on
+    12 August 2026 and is not legal advice — check GOV.UK before you rely on any of it.</p>
+    </div>
+  </aside>
+  </div>`;
+}
+
+/* ---------- setup ---------- */
+function viewSetup(){
+  const p=S.profile;
+  return `<div class="hd"><h2>Site setup</h2><span class="sub">Pre-fills every new record</span></div>
+  <div class="setup">
+  <div class="card pad" style="display:grid;gap:13px">
+    <div class="grid2">
+      <label class="f"><span>Operator name</span><input type="text" value="${esc(p.operatorName||"")}" data-p="operatorName"></label>
+      <label class="f"><span>Environmental permit number</span><input type="text" class="mono" value="${esc(p.permitNumber||"")}" data-p="permitNumber"></label>
+      <label class="f"><span>Operator email</span><input type="email" value="${esc(p.operatorEmail||"")}" data-p="operatorEmail"></label>
+      <label class="f"><span>Operator telephone</span><input type="tel" value="${esc(p.operatorPhone||"")}" data-p="operatorPhone"></label>
+    </div>
+    <label class="f"><span>Address of the permitted facility</span><textarea data-p="facilityAddress">${esc(p.facilityAddress||"")}</textarea></label>
+    <label class="chk"><input type="checkbox" data-p="isMobilePlant" ${p.isMobilePlant?"checked":""}>
+      <span>Mobile plant requiring deployment approval</span></label>
+    ${p.isMobilePlant?`<label class="f"><span>Deployment reference number</span>
+      <input type="text" class="mono" value="${esc(p.deploymentRef||"")}" data-p="deploymentRef"></label>`:""}
+    <label class="f"><span>Digitally excluded number, if one has been issued</span>
+      <input type="text" class="mono" value="${esc(p.excludedNumber||"")}" data-p="excludedNumber"></label>
+    <div class="hint">Almost no operator qualifies as digitally excluded. Preferring paper, being unfamiliar with software, or the extra time and cost of complying are all explicitly ruled out.</div>
+  </div>
+
+  <div style="display:grid;gap:16px">
+  <div class="card pad">
+    <div class="hd"><h2 style="font-size:16px">Data</h2></div>
+    <div class="row">
+      <button class="btn gho sm" data-export="csv">Export CSV</button>
+      <button class="btn gho sm" data-export="json">Back up as JSON</button>
+      <button class="btn gho sm" data-import="1">Restore from JSON</button>
+      <button class="btn gho sm" data-demo="1">Load sample loads</button>
+      <button class="btn danger sm" data-wipe="1">Clear everything</button>
+    </div>
+    <div class="hint" style="margin-top:10px">Everything stays on this device. Nothing is sent anywhere. Back up before you clear.</div>
+  </div>
+
+  <div class="disclaim">
+    <b>Not connected to DEFRA.</b> This is a capture and checking tool. It does not talk to the receipt of waste API and
+    cannot submit for you. Use it to get the data right and the clock visible, then enter or upload through approved
+    software or the spreadsheet route.
+  </div>
+  </div>
+  </div>`;
+}
+
+/* ============================================================ EXPORT */
+const q = s => `"${String(s??"").replace(/"/g,'""')}"`;
+function exportCSV(){
+  const H=["record_id","status","dwr_number","operator_name","operator_email","operator_phone","permit_number",
+   "deployment_ref","facility_address","received_at","deadline","transporter_name","transporter_address",
+   "transporter_phone","transporter_email","carrier_reg_type","carrier_reg_number","no_carrier_reason",
+   "hazardous","consignment_note_code","no_consignment_note_reason","broker_name","broker_address","broker_reg_number",
+   "modes","vehicles","description","waste_code","line_weight","line_unit","line_basis","operation_code",
+   "operation_weight","operation_unit","operation_basis","container_type","container_count","hp_codes",
+   "hazard_components","hazard_reason","pop_flag","pop_substances","pop_reason","physical_form","special_handling","notes"];
+  const rows=[H.join(",")];
+  S.records.forEach(r=>{
+    const dl=deadlineFor(r.receivedAt);
+    const base=[r.id,r.status,r.dwrNumber,r.operatorName,r.operatorEmail,r.operatorPhone,r.permitNumber,
+      r.deploymentRef,(r.facilityAddress||"").replace(/\n/g,", "),r.receivedAt,dl?dl.toISOString():"",
+      r.transporterName,(r.transporterAddress||"").replace(/\n/g,", "),r.transporterPhone,r.transporterEmail,
+      r.carrierRegType,r.carrierRegNumber,r.noCarrierReason,r.hazardous?"Y":"N",r.consignmentNoteCode,
+      r.noConsignmentNoteReason,r.brokerName,(r.brokerAddress||"").replace(/\n/g,", "),r.brokerRegNumber,
+      (r.modes||[]).join("; "),(r.vehicles||[]).filter(Boolean).join("; "),r.description];
+    const tail=[(r.hpCodes||[]).map(h=>h.code).join("; "),
+      (r.hpCodes||[]).flatMap(h=>(h.components||[]).filter(c=>c.name).map(c=>`${h.code}:${c.name}=${c.conc}${c.unit}`)).join("; "),
+      r.hazardReason, r.popFlag?"Y":"N",
+      (r.pops||[]).filter(p=>p.name).map(p=>`${p.name}=${p.conc}${p.unit}`).join("; "),
+      r.popsReason, r.physicalForm, r.specialHandling, r.notes];
+    const items=(r.wasteItems||[]).length?r.wasteItems:[newItem()];
+    items.forEach(it=>{
+      const ops=(it.operations||[]).length?it.operations:[{}];
+      const cons=(it.containers||[]).length?it.containers:[{}];
+      const n=Math.max(ops.length,cons.length);
+      for(let k=0;k<n;k++){
+        const o=ops[k]||{}, c=cons[k]||{};
+        rows.push([...base, it.code, it.weight, it.unit, it.basis, o.code||"", o.weight||"", o.unit||"", o.basis||"",
+          c.type||"", c.count||"", ...tail].map(q).join(","));
+      }
+    });
+  });
+  download(rows.join("\n"),`receipt-of-waste-${iso(new Date())}.csv`,"text/csv");
+}
+function download(content,name,type){
+  const b=new Blob([content],{type}), u=URL.createObjectURL(b), a=document.createElement("a");
+  a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500);
+  toast(`Downloaded ${name}`);
+}
+function importJSON(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const rd=new FileReader();
+    rd.onload=()=>{ try{ const d=JSON.parse(rd.result);
+      if(Array.isArray(d.records)){ S.records=d.records; S.profile=d.profile||S.profile; S.checks=d.checks||S.checks;
+        save(); render(); toast(`Restored ${d.records.length} records`); }
+      else toast("That file has no records in it."); }catch(e){ toast("That file could not be read as JSON."); } };
+    rd.readAsText(f); };
+  inp.click();
+}
+function loadDemo(){
+  const mk=(hrsAgo,o)=>{ const d=new Date(Date.now()-hrsAgo*36e5);
+    d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    return Object.assign(blankRecord(),{receivedAt:d.toISOString().slice(0,16)},o); };
+  S.records = [
+    mk(4,{transporterName:"Pennine Skips Ltd",carrierRegNumber:"CBDU214785",vehicles:["YJ21 KVX"],
+      description:"Mixed C&D from a domestic strip-out, no plasterboard",physicalForm:"Solid",status:"draft",
+      wasteItems:[{code:"170904",weight:"8.42",unit:"t",basis:"actual",
+        operations:[{code:"R12",weight:"8.42",unit:"t",basis:"actual"}],containers:[{type:"Skip",count:"1"}]}]}),
+    mk(30,{transporterName:"Aire Valley Haulage",carrierRegNumber:"CBDU551209",vehicles:["MX70 FTZ"],
+      description:"Baled mixed dry recyclate from a retail contract",physicalForm:"Solid",status:"ready",
+      wasteItems:[{code:"150106",weight:"12.10",unit:"t",basis:"actual",
+        operations:[{code:"R3",weight:"12.10",unit:"t",basis:"actual"}],containers:[{type:"Bulk tipper",count:"1"}]}]}),
+    mk(74,{transporterName:"Calder Environmental",carrierRegNumber:"CBDU330871",vehicles:["BD19 OTU"],
+      hazardous:true,consignmentNoteCode:"CAL221/04417",popFlag:true,
+      description:"Upholstered domestic seating containing POPs, for incineration",physicalForm:"Solid",status:"draft",
+      hpCodes:[{code:"HP14",components:[{name:"Decabromodiphenyl ether",conc:"1400",unit:"mg/kg"}]}],
+      pops:[{name:"Decabromodiphenyl ether (decaBDE)",conc:"1400",unit:"mg/kg"}],
+      wasteItems:[{code:"200307",weight:"3.65",unit:"t",basis:"estimated",
+        operations:[{code:"D10",weight:"3.65",unit:"t",basis:"estimated"}],containers:[{type:"Roll-on roll-off container",count:"1"}]}]}),
+    mk(120,{transporterName:"Wakefield Waste Services",carrierRegNumber:"CBDU118902",vehicles:["YD22 LRC"],
+      description:"Green waste from grounds maintenance round",physicalForm:"Solid",status:"submitted",
+      dwrNumber:"DWR-2026-0AK41C9",
+      wasteItems:[{code:"200201",weight:"6.80",unit:"t",basis:"actual",
+        operations:[{code:"R3",weight:"6.80",unit:"t",basis:"actual"}],containers:[{type:"Bulk tipper",count:"1"}]}]})
+  ];
+  save(); render(); toast("Four sample loads added");
+}
+
+/* ============================================================ RENDER + EVENTS */
+function render(){
+  renderNav();
+  const m=document.getElementById("main");
+  m.innerHTML = S.view==="dash"?viewDash()
+    : S.view==="new"?viewEditor()
+    : S.view==="records"?viewRecords()
+    : S.view==="ref"?viewRef()
+    : S.view==="guide"?viewGuide()
+    : viewSetup();
+  const dtm=daysToMandate();
+  document.getElementById("clockchip").innerHTML = dtm>0
+    ? `<b>${dtm}</b> days to 1 Oct 2026<br>England &amp; Wales`
+    : `Mandatory<br>since 1 Oct 2026`;
+  window.scrollTo({top:0,behavior:"instant"});
+}
+function go(v){
+  if(v==="new"){ S.editing=blankRecord(); S.editing._isNew=true; }
+  S.view=v; render();
+}
+function openRecord(id){
+  const r=S.records.find(x=>x.id===id); if(!r) return;
+  S.editing=JSON.parse(JSON.stringify(r)); S.editing._isNew=false; S.view="new"; render();
+}
+function saveRecord(){
+  const r=S.editing; if(!r) return;
+  const errs=validate(r);
+  if(r.status==="draft" && !errs.length) r.status="ready";
+  r.updatedAt=new Date().toISOString();
+  const copy=JSON.parse(JSON.stringify(r)); delete copy._isNew;
+  const i=S.records.findIndex(x=>x.id===r.id);
+  if(i>=0) S.records[i]=copy; else S.records.unshift(copy);
+  save(); S.editing=null; S.view="records"; render();
+  toast(errs.length?`Saved — ${errs.length} field${errs.length===1?"":"s"} still outstanding`:"Saved and complete");
+}
+
+/* click delegation */
+document.addEventListener("click",ev=>{
+  const t=ev.target, c=s=>t.closest(s);
+  let el;
+  if((el=c("[data-nav]"))){ go(el.dataset.nav); return; }
+  if((el=c("[data-open]"))){ openRecord(el.dataset.open); return; }
+  if((el=c("[data-lf]"))){ S.listF=el.dataset.lf; render(); return; }
+  if((el=c("[data-rt]"))){ S.refTab=el.dataset.rt; S.refQ=""; render(); return; }
+  if((el=c("[data-export]"))){ el.dataset.export==="csv"?exportCSV()
+    :download(JSON.stringify({profile:S.profile,records:S.records,checks:S.checks},null,2),
+      `gatehouse-backup-${iso(new Date())}.json`,"application/json"); return; }
+  if(c("[data-import]")){ importJSON(); return; }
+  if(c("[data-demo]")){ loadDemo(); return; }
+  if(c("[data-wipe]")){ if(confirm("Clear all records, profile and checklist from this device? Back up first if you need them.")){
+    S.records=[]; S.profile={}; S.checks={}; save(); render(); toast("Cleared"); } return; }
+  if(c("[data-save]")){ saveRecord(); return; }
+  if(c("[data-cancel]")){ S.editing=null; S.view="records"; render(); return; }
+  if((el=c("[data-delete]"))){ if(confirm("Delete this record permanently?")){
+    S.records=S.records.filter(x=>x.id!==el.dataset.delete); save(); S.editing=null; S.view="records"; render(); toast("Record deleted"); } return; }
+
+  const r=S.editing;
+  if(!r) return;
+  if((el=c("[data-mode]"))){ ev.preventDefault(); const m=el.dataset.mode;
+    r.modes=r.modes||[]; r.modes.includes(m)?r.modes=r.modes.filter(x=>x!==m):r.modes.push(m);
+    if(r.modes.includes("Road")&&!(r.vehicles||[]).length) r.vehicles=[""]; render(); return; }
+  if((el=c("[data-form]"))){ ev.preventDefault(); r.physicalForm=r.physicalForm===el.dataset.form?"":el.dataset.form; render(); return; }
+  if((el=c("[data-hp]"))){ ev.preventDefault(); const code=el.dataset.hp; r.hpCodes=r.hpCodes||[];
+    const i=r.hpCodes.findIndex(h=>h.code===code);
+    i>=0?r.hpCodes.splice(i,1):r.hpCodes.push({code,components:[{name:"",conc:"",unit:"mg/kg"}]});
+    if(r.hpCodes.length) r.hazardous=true; render(); return; }
+  if(c("[data-additem]")){ r.wasteItems.push(newItem()); render(); return; }
+  if((el=c("[data-delitem]"))){ r.wasteItems.splice(+el.dataset.delitem,1); render(); return; }
+  if((el=c("[data-addop]"))){ r.wasteItems[+el.dataset.addop].operations.push({code:"",weight:"",unit:"t",basis:"actual"}); render(); return; }
+  if((el=c("[data-delop]"))){ const [i,j]=el.dataset.delop.split(":").map(Number); r.wasteItems[i].operations.splice(j,1); render(); return; }
+  if((el=c("[data-addcon]"))){ r.wasteItems[+el.dataset.addcon].containers.push({type:"",count:""}); render(); return; }
+  if((el=c("[data-delcon]"))){ const [i,j]=el.dataset.delcon.split(":").map(Number); r.wasteItems[i].containers.splice(j,1); render(); return; }
+  if(c("[data-addveh]")){ r.vehicles=r.vehicles||[]; r.vehicles.push(""); render(); return; }
+  if((el=c("[data-delveh]"))){ r.vehicles.splice(+el.dataset.delveh,1); render(); return; }
+  if((el=c("[data-addhpc]"))){ const i=+el.dataset.addhpc; r.hpCodes[i].components=r.hpCodes[i].components||[];
+    r.hpCodes[i].components.push({name:"",conc:"",unit:"mg/kg"}); render(); return; }
+  if(c("[data-addpop]")){ r.pops=r.pops||[]; r.pops.push({name:"",conc:"",unit:"mg/kg"}); render(); return; }
+  if((el=c("[data-delpop]"))){ r.pops.splice(+el.dataset.delpop,1); render(); return; }
+});
+document.addEventListener("keydown",ev=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  if(ev.key==="Enter"||ev.key===" "){ const d=ev.target.closest(".docket[data-open]");
+    if(d){ ev.preventDefault(); openRecord(d.dataset.open); return; } }
+  if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="s"&&S.editing){ ev.preventDefault(); saveRecord(); return; }
+  if(ev.key==="Escape"){
+    if(typing){ ev.target.blur(); return; }
+    if(S.editing){ S.editing=null; S.view="records"; render(); }
+    else if(S.listQ||S.refQ){ S.listQ=""; S.refQ=""; render(); }
+    return; }
+  if(typing||ev.metaKey||ev.ctrlKey||ev.altKey) return;
+  const k=ev.key.toLowerCase();
+  if(k==="n"){ ev.preventDefault(); go("new"); }
+  else if(k==="b"){ ev.preventDefault(); go("dash"); }
+  else if(k==="r"){ ev.preventDefault(); go("records"); }
+  else if(k==="/"){ ev.preventDefault();
+    if(S.view!=="records"&&S.view!=="ref"){ S.view="records"; render(); }
+    const n=document.querySelector("[data-listq],[data-refq]"); if(n) n.focus(); }
+});
+
+/* input handling — no re-render on keystroke except where layout depends on it */
+const RERENDER = new Set(["isMobilePlant","carrierRegType","brokerUsed","hazardous","popFlag","outage","status"]);
+document.addEventListener("input",ev=>{
+  const t=ev.target, val = t.type==="checkbox" ? t.checked : t.value;
+  if(t.dataset.listq!==undefined){ S.listQ=val; clearTimeout(t._d); t._d=setTimeout(()=>{ render();
+    const n=document.querySelector("[data-listq]"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length);} },260); return; }
+  if(t.dataset.refq!==undefined){ S.refQ=val; clearTimeout(t._d); t._d=setTimeout(()=>{ render();
+    const n=document.querySelector("[data-refq]"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length);} },260); return; }
+  if(t.dataset.check!==undefined){ S.checks[t.dataset.check]=t.checked; save();
+    const d=document.querySelector(".progbar i"); if(d){ const n=CHECKLIST.filter((_,i)=>S.checks[i]).length;
+      d.style.width=(n/CHECKLIST.length*100)+"%"; t.closest(".ck-item").classList.toggle("on",t.checked);
+      const st=document.querySelectorAll(".stat .n")[3]; if(st) st.textContent=`${n}/${CHECKLIST.length}`; } return; }
+  if(t.dataset.p!==undefined){ S.profile[t.dataset.p]=val; save();
+    if(t.dataset.p==="isMobilePlant") render(); return; }
+
+  const r=S.editing; if(!r) return;
+  if(t.dataset.f!==undefined){ r[t.dataset.f]=val;
+    if(t.dataset.f==="hazardous" && !val){ r.hpCodes=[]; r.popFlag=false; }
+    if(RERENDER.has(t.dataset.f)||t.dataset.f==="receivedAt") render(); return; }
+  if(t.dataset.veh!==undefined){ r.vehicles[+t.dataset.veh]=val.toUpperCase(); return; }
+  if(t.dataset.item!==undefined){
+    const i=+t.dataset.item, k=t.dataset.k;
+    if(t.dataset.op!==undefined) r.wasteItems[i].operations[+t.dataset.op][k]=val;
+    else if(t.dataset.con!==undefined) r.wasteItems[i].containers[+t.dataset.con][k]=val;
+    else { r.wasteItems[i][k]=val;
+      if(k==="code"){ const f=EWC_RAW.find(e=>e.code===val.replace(/\s/g,"")); if(f&&f.haz&&!r.hazardous){ r.hazardous=true; render(); return; }
+        const box=t.closest(".grid2").querySelector(".hint"); if(box) box.innerHTML=ewcDesc(val); } }
+    return; }
+  if(t.dataset.hpi!==undefined){ const i=+t.dataset.hpi, j=+t.dataset.hpc;
+    r.hpCodes[i].components=r.hpCodes[i].components||[{}]; r.hpCodes[i].components[j][t.dataset.k]=val; return; }
+  if(t.dataset.popi!==undefined){ r.pops[+t.dataset.popi][t.dataset.k]=val; return; }
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;
+  if(t.tagName==="SELECT"&&(t.dataset.f!==undefined||t.dataset.p!==undefined)) return; // handled by input
+});
+
+/* live clock refresh */
+setInterval(()=>{ if(S.view==="dash"||S.view==="records") render(); },60000);
+
+/* installable */
+try{
+  const man={name:"Gatehouse — receipt of waste log",short_name:"Gatehouse",display:"standalone",
+    background_color:"#101418",theme_color:"#101418",start_url:".",
+    icons:[{src:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><pattern id="p" width="56" height="56" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="28" height="56" fill="#FFB020"/><rect x="28" width="28" height="56" fill="#101418"/></pattern></defs><rect width="512" height="512" rx="96" fill="url(#p)"/></svg>'),
+      sizes:"512x512",type:"image/svg+xml"}]};
+  const l=document.createElement("link"); l.rel="manifest";
+  l.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+  document.head.appendChild(l);
+}catch(e){}
+
+load().then(render);
+</script>
+</body>
+</html>
